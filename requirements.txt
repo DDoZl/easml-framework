@@ -1,4 +1,4 @@
-# Dependencia del Laboratorio de Malware Educativo (GUI Flet).
-# Solo flet: tkinter/pillow/tkhtmlview/markdown se eliminaron con gui/.
-# Fijado a la versión verificada 1.0.0.
-flet==1.0.0
+# Sin dependencias de runtime: la GUI es Tkinter (stdlib de Python).
+# En Linux hace falta el paquete del sistema que provee Tk
+# (verificar con: python -c "import tkinter").
+# Para empaquetar se instala aparte: pip install pyinstaller

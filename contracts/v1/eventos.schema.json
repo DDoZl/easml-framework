@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "easml/contracts/v1/eventos.schema.json",
+  "title": "Evento del ejecutor de scripts (una línea NDJSON)",
+  "type": "object",
+  "required": ["tipo"],
+  "properties": {
+    "tipo": {"enum": ["linea", "fin", "error"]},
+    "texto": {"type": "string"},
+    "codigo": {"type": "integer"},
+    "etiqueta": {"type": "string"}
+  },
+  "additionalProperties": false
+}

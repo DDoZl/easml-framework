@@ -53,21 +53,7 @@ El flujo tipico de un gusano de red se describe en los siguientes pasos:
 
 7. **Persistencia** (opcional): Algunos gusanos modifican claves de registro, tareas programadas o scripts de inicio para sobrevivir reinicios.
 
-```mermaid
-flowchart TD
-    A[Punto de entrada] --> B[Recoleccion de info]
-    B --> C[Escaneo de red]
-    C --> D{Host vulnerable?}
-    D -- No --> C
-    D -- Si --> E[Explotacion / Autenticacion]
-    E --> F[Replicacion al host remoto]
-    F --> G[Ejecucion en nuevo host]
-    G --> B
-
-    style A fill:#f96,stroke:#333
-    style E fill:#f66,stroke:#333
-    style F fill:#f66,stroke:#333
-```
+![Diagrama de amenaza y defensa de worm](img/diagrama.jpg)
 
 ### Patron de propagacion
 

@@ -47,7 +47,12 @@ def base_trabajo() -> str:
 
 @dataclass(frozen=True)
 class LabPaths:
-    """Clase inmutable para almacenar la estructura completa de rutas del laboratorio."""
+    """Clase inmutable para almacenar la estructura completa de rutas del laboratorio.
+
+    Acceso por atributo (nuevo) y por clave/``.get`` (compat con el dict
+    histórico que devolvía :func:`resolve_lab_paths`): ``paths.lab_dir`` y
+    ``paths['lab_dir']`` son equivalentes.
+    """
     repo_root: str
     lab_dir: str
     lab_data_dir: str
@@ -56,8 +61,17 @@ class LabPaths:
     samples_dir: str
     temp_dir: str
 
+    def __getitem__(self, clave: str) -> str:
+        return getattr(self, clave)
 
-def resolve_lab_paths(start: Optional[str] = None) -> Dict[str, str]:
+    def get(self, clave: str, defecto=None):
+        return getattr(self, clave, defecto)
+
+    def __contains__(self, clave: object) -> bool:
+        return clave in self.__dataclass_fields__
+
+
+def resolve_lab_paths(start: Optional[str] = None) -> LabPaths:
     """
     Resuelve de manera dinámica todas las rutas necesarias del laboratorio.
 
@@ -73,15 +87,15 @@ def resolve_lab_paths(start: Optional[str] = None) -> Dict[str, str]:
     if es_ejecutable_congelado():
         trabajo = base_trabajo()
         lab_data_dir = os.path.join(trabajo, 'lab_data')
-        return {
-            'repo_root': base_recursos(),
-            'lab_dir': os.path.join(trabajo, 'directorio_pruebas'),
-            'lab_data_dir': lab_data_dir,
-            'logs_dir': os.path.join(lab_data_dir, 'logs'),
-            'output_dir': os.path.join(lab_data_dir, 'output'),
-            'samples_dir': os.path.join(lab_data_dir, 'samples'),
-            'temp_dir': os.path.join(lab_data_dir, 'temp'),
-        }
+        return LabPaths(
+            repo_root=base_recursos(),
+            lab_dir=os.path.join(trabajo, 'directorio_pruebas'),
+            lab_data_dir=lab_data_dir,
+            logs_dir=os.path.join(lab_data_dir, 'logs'),
+            output_dir=os.path.join(lab_data_dir, 'output'),
+            samples_dir=os.path.join(lab_data_dir, 'samples'),
+            temp_dir=os.path.join(lab_data_dir, 'temp'),
+        )
 
     repo_root = base_trabajo()
 
@@ -103,15 +117,15 @@ def resolve_lab_paths(start: Optional[str] = None) -> Dict[str, str]:
     lab_dir = os.path.join(repo_root, 'directorio_pruebas')
     lab_data_dir = os.path.join(repo_root, 'lab_data')
 
-    return {
-        'repo_root': repo_root,
-        'lab_dir': lab_dir,
-        'lab_data_dir': lab_data_dir,
-        'logs_dir': os.path.join(lab_data_dir, 'logs'),
-        'output_dir': os.path.join(lab_data_dir, 'output'),
-        'samples_dir': os.path.join(lab_data_dir, 'samples'),
-        'temp_dir': os.path.join(lab_data_dir, 'temp'),
-    }
+    return LabPaths(
+        repo_root=repo_root,
+        lab_dir=lab_dir,
+        lab_data_dir=lab_data_dir,
+        logs_dir=os.path.join(lab_data_dir, 'logs'),
+        output_dir=os.path.join(lab_data_dir, 'output'),
+        samples_dir=os.path.join(lab_data_dir, 'samples'),
+        temp_dir=os.path.join(lab_data_dir, 'temp'),
+    )
 
 
 def find_lab_data_dir(start: Optional[str] = None) -> str:
@@ -137,8 +151,8 @@ def ensure_lab_data_dirs(start: Optional[str] = None) -> LabPaths:
     for key in ('lab_data_dir', 'logs_dir', 'output_dir', 'samples_dir', 'temp_dir'):
         os.makedirs(paths[key], exist_ok=True)
     if not es_ejecutable_congelado():
-        _migrar_logs_huerfanos(paths['repo_root'], paths['logs_dir'])
-    return LabPaths(**paths)
+        _migrar_logs_huerfanos(paths.repo_root, paths.logs_dir)
+    return paths
 
 
 def _migrar_logs_huerfanos(repo_root: str, logs_dir: str) -> int:

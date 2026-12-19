@@ -1,0 +1,386 @@
+"""Vistas de contenido Tk: builders que pintan en un Frame padre dado.
+
+Vistas de la aplicación (dashboard, tutorial, módulo, guía, menú de
+historia, mapa, jefes, ajustes, combate y portada). Cada builder vacía
+el padre y construye widgets stdlib, sin dependencias.
+"""
+
+import os
+import tkinter as tk
+import webbrowser
+from collections import Counter
+from tkinter import ttk
+
+from app.adaptadores.tk import markdown as md
+from app.adaptadores.tk import theme as T
+from app.aplicacion.servicios import ServicioLaboratorio
+from app.dominio.progreso import ProgresoCampania
+from modulos.common.paths import base_recursos
+
+
+def limpiar(parent: tk.Widget) -> None:
+    for w in parent.winfo_children():
+        w.destroy()
+
+
+def titulo(parent, texto: str) -> tk.Label:
+    lbl = tk.Label(parent, text=texto, font=T.fuente(20, True),
+                   fg=T.TEXTO, bg=T.BG, anchor="w")
+    lbl.pack(fill="x", pady=(0, 8))
+    return lbl
+
+
+def tarjeta(parent, expandir: bool = False) -> tk.Frame:
+    fr = tk.Frame(parent, bg=T.BG_CARD, highlightbackground=T.BORDE,
+                  highlightthickness=1, padx=12, pady=10)
+    fr.pack(fill="x", pady=4, expand=expandir)
+    return fr
+
+
+def etiqueta(parent, texto: str, fg: str = T.TEXTO, size: int = 12,
+             bold: bool = False, **kw) -> tk.Label:
+    lbl = tk.Label(parent, text=texto, font=T.fuente(size, bold), fg=fg,
+                   bg=kw.pop("bg", parent.cget("bg")), anchor=kw.pop("anchor", "w"),
+                   justify="left", wraplength=kw.pop("wraplength", 0), **kw)
+    return lbl
+
+
+def boton(parent, texto: str, handler, fg: str = T.TEXTO, bg: str = T.BG_PANEL,
+          **pack_kw) -> tk.Button:
+    b = tk.Button(parent, text=texto, font=T.fuente(12), fg=fg, bg=bg,
+                  activebackground=T.BG_HOVER, activeforeground=T.TEXTO,
+                  relief="flat", cursor="hand2",
+                  command=(lambda: handler()) if handler else None)
+    b.pack(side=pack_kw.pop("side", "left"), padx=3, pady=3, **pack_kw)
+    return b
+
+
+def foto(parent: tk.Widget, ruta_relativa: str, objetivo: int = 28) -> tk.Label:
+    """Label con imagen `PhotoImage` reducida por subsample entero (sin PIL)."""
+    ruta = os.path.join(base_recursos(), "assets", ruta_relativa)
+    lbl = tk.Label(parent, bg=parent.cget("bg"))
+    if os.path.isfile(ruta):
+        try:
+            img = tk.PhotoImage(file=ruta)
+            factor = max(1, -(-max(img.width(), img.height()) // max(1, objetivo)))
+            if factor > 1:
+                img = img.subsample(factor, factor)
+            lbl.config(image=img)
+            lbl.image = img  # type: ignore[attr-defined] - retener referencia
+        except tk.TclError:
+            lbl.config(text="·", fg=T.TEXTO_DIM, font=T.fuente(12))
+    else:
+        lbl.config(text="·", fg=T.TEXTO_DIM, font=T.fuente(12))
+    return lbl
+
+
+def _pct(p: ProgresoCampania, slugs: list[str]) -> int:
+    return p.porcentaje_mundo(slugs)
+
+
+# ── Vistas del laboratorio ───────────────────────────────────────────────
+
+def vista_dashboard(parent, servicio: ServicioLaboratorio) -> None:
+    limpiar(parent)
+    archivos, logs = servicio.lab.estado_arena()
+    contador_cia = Counter(m.cia for m in servicio.catalogo.modulos)
+    activo = archivos > 0
+    titulo(parent, "DASHBOARD")
+    fila = tk.Frame(parent, bg=T.BG)
+    fila.pack(fill="x", pady=4)
+    for tit, val, color in [
+        ("ESTADO", "ACTIVO" if activo else "VACÍO", T.VERDE if activo else T.ROJO),
+        ("ARCHIVOS", str(archivos), T.TEXTO),
+        ("LOGS", str(logs), T.TEXTO),
+    ]:
+        card = tarjeta(fila)
+        card.pack(side="left", expand=True, fill="both", padx=4)
+        etiqueta(card, tit, fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(anchor="w")
+        etiqueta(card, val, fg=color, size=26, bold=True, bg=T.BG_CARD).pack(anchor="w")
+    etiqueta(parent, "MÓDULOS POR PILAR CIA", bold=True).pack(fill="x", pady=(10, 4))
+    fila2 = tk.Frame(parent, bg=T.BG)
+    fila2.pack(fill="x", pady=4)
+    for cia_nombre in ("Confidencialidad", "Integridad", "Disponibilidad"):
+        card = tarjeta(fila2)
+        card.pack(side="left", expand=True, fill="both", padx=4)
+        etiqueta(card, cia_nombre, fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(anchor="w")
+        etiqueta(card, str(contador_cia.get(cia_nombre, 0)), size=26,
+                 bold=True, bg=T.BG_CARD).pack(anchor="w")
+
+
+def vista_tutorial(parent) -> None:
+    limpiar(parent)
+    pasos = [
+        ("[1] Setup   — Genera archivos de prueba", T.AMARILLO),
+        ("[2] Simular — Ejecuta la simulación del módulo", T.ROJO),
+        ("[3] Defensa — Mitiga la amenaza y restaura archivos", T.AZUL),
+        ("[4] Clean   — Limpia consola y entorno", T.VERDE),
+    ]
+    titulo(parent, "TUTORIAL RÁPIDO")
+    card = tarjeta(parent)
+    etiqueta(card, "Bienvenido! Este laboratorio te permite ejecutar 14 tipos "
+                   "de amenazas de forma segura en un entorno aislado.",
+             bg=T.BG_CARD, wraplength=900).pack(fill="x")
+    etiqueta(parent, "FLUJO DE TRABAJO", bold=True).pack(fill="x", pady=(10, 4))
+    for paso, color in pasos:
+        card = tarjeta(parent)
+        etiqueta(card, paso, fg=color, bold=True, bg=T.BG_CARD).pack(anchor="w")
+    etiqueta(parent, "Los módulos están ordenados por control CIS (2 → 15) para "
+                     "facilitar el aprendizaje progresivo de los estándares.",
+             fg=T.TEXTO_DIM, wraplength=900).pack(fill="x", pady=(8, 0))
+
+
+def vista_modulo(parent, servicio: ServicioLaboratorio, slug: str) -> None:
+    limpiar(parent)
+    m = servicio.modulo(slug)
+    titulo(parent, "INFORMACIÓN DEL MÓDULO")
+    card = tarjeta(parent)
+    etiqueta(card, "PILAR CIA", fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(anchor="w")
+    etiqueta(card, m.cia, fg=T.COLOR_CIA.get(m.cia, T.TEXTO), size=16,
+             bold=True, bg=T.BG_CARD).pack(anchor="w")
+    etiqueta(parent, "ARCHIVOS DEL MÓDULO", bold=True).pack(fill="x", pady=(10, 4))
+    for etiqueta_txt, rel in [
+        (f"Simulación: {m.script}", os.path.join("modulos", slug, m.script)),
+        (f"Defensa:    {m.defensa}", os.path.join("modulos", slug, m.defensa)),
+        ("Guía (README.md)", os.path.join("modulos", slug, "README.md")),
+    ]:
+        existe = servicio.existe_recurso(rel)
+        card = tarjeta(parent)
+        etiqueta(card, f"{'[OK]' if existe else '[--]'}  {etiqueta_txt}",
+                 fg=T.VERDE if existe else T.ROJO, bold=True, bg=T.BG_CARD).pack(anchor="w")
+    if m.url:
+        etiqueta(parent, "REFERENCIA", bold=True).pack(fill="x", pady=(10, 4))
+        boton(parent, m.url, lambda: webbrowser.open(m.url), fg=T.ACCENT,
+              bg=T.BG_CARD, side="left")
+
+
+def vista_guia(parent, markdown_texto: str) -> None:
+    """Guía nativa Tk: índice de secciones (Listbox) + Text por sección.
+
+    Sin motor Markdown: solo títulos/código/negrita básicos vía tags del
+    propio Text, e imágenes como marcador con su ruta (PhotoImage no lee JPG).
+    """
+    limpiar(parent)
+    secciones = md.extraer_secciones(markdown_texto)
+    frame = tk.Frame(parent, bg=T.BG_CARD)
+    frame.pack(fill="both", expand=True)
+    lista = tk.Listbox(frame, width=30, bg=T.BG_PANEL, fg=T.TEXTO,
+                       font=T.fuente(11), selectbackground=T.BG_HOVER,
+                       selectforeground=T.TEXTO, activestyle="none",
+                       highlightthickness=0)
+    lista.pack(side="left", fill="y", padx=(0, 6))
+    for titulo_sec, _cuerpo in secciones:
+        lista.insert("end", titulo_sec)
+    scroll = tk.Scrollbar(frame, orient="vertical")
+    scroll.pack(side="right", fill="y")
+    texto = tk.Text(frame, wrap="word", bg=T.BG_CARD, fg=T.TEXTO,
+                    font=T.fuente(12), insertbackground=T.TEXTO,
+                    selectbackground=T.BG_HOVER, padx=12, pady=10,
+                    yscrollcommand=scroll.set)
+    texto.pack(side="left", fill="both", expand=True)
+    scroll.config(command=texto.yview)
+
+    def _mostrar(_evento=None):
+        indices = lista.curselection()
+        if not indices:
+            return
+        md.llenar_texto(texto, secciones[indices[0]][1])
+        texto.yview_moveto(0)
+
+    lista.bind("<<ListboxSelect>>", _mostrar)
+    lista.selection_set(0)
+    _mostrar()
+
+
+# ── Vistas de juego / campaña ────────────────────────────────────────────
+
+def vista_menu(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
+               siguiente: str, on_jugar=None, on_mapa=None) -> None:
+    limpiar(parent)
+    titulo(parent, "EASML — MODO HISTORIA")
+    card = tarjeta(parent)
+    etiqueta(card, "Todo lo que rompas vive en directorio_pruebas/ y se "
+                   "restaura con un botón. Juega sin miedo.",
+             bg=T.BG_CARD, wraplength=900).pack(fill="x")
+    m = servicio.modulo(siguiente)
+    fila = tarjeta(parent)
+    etiqueta(fila, f"CONTINUAR: {m.alias} ({siguiente})", bold=True,
+             bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
+    boton(fila, "JUGAR", on_jugar, fg=T.TEXTO_SOBRE_NEON, bg=T.ACCENT, side="right")
+    fila_mundos = tk.Frame(parent, bg=T.BG)
+    fila_mundos.pack(fill="x", pady=8)
+    for mundo, slugs in servicio.catalogo.modulos_por_mundo().items():
+        card = tarjeta(fila_mundos)
+        card.pack(side="left", expand=True, fill="both", padx=4)
+        etiqueta(card, mundo.upper(), fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(anchor="w")
+        etiqueta(card, f"{_pct(prog, slugs)}%", size=26, bold=True,
+                 bg=T.BG_CARD).pack(anchor="w")
+        boton(card, "MAPA", (lambda mw=mundo: on_mapa(mw)) if on_mapa else None,
+              fg=T.ACCENT, side="left")
+
+
+def vista_mapa(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
+               mundo: str, on_capitulo=None) -> None:
+    limpiar(parent)
+    titulo(parent, f"HISTORIA: {mundo.upper()}")
+    for slug in servicio.catalogo.modulos_por_mundo()[mundo]:
+        m = servicio.modulo(slug)
+        mj = prog.minijefe.get(slug, {})
+        bloqueado = not m.core and not prog.dlc
+        if bloqueado:
+            marca, color = "[DLC]", T.TEXTO_DIM
+        elif mj.get("ok"):
+            es_sombra = slug in prog.sombra
+            marca = "[SOMBRA]" if es_sombra else "[OK]"
+            color = T.MORADO if es_sombra else T.VERDE
+        else:
+            marca, color = "[···]", T.TEXTO
+        fila = tarjeta(parent)
+        etiqueta(fila, f"{marca}  {m.alias}  ({slug})", fg=color, bold=True,
+                 bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
+        etiqueta(fila, m.salon, fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(side="left")
+        b = boton(fila, "IR", (lambda s=slug: on_capitulo(s)) if on_capitulo else None,
+                  fg=T.ACCENT, side="right")
+        if bloqueado:
+            b.config(state="disabled")
+
+
+def vista_jefes(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
+                on_rejugar=None, on_panteon=None) -> None:
+    limpiar(parent)
+    titulo(parent, "JEFES Y PANTEÓN")
+    mundos = servicio.catalogo.modulos_por_mundo()
+    hay = False
+    for mundo, slugs in mundos.items():
+        sup = [s for s in slugs if prog.minijefe.get(s, {}).get("ok")]
+        if not sup:
+            continue
+        hay = True
+        card = tarjeta(parent)
+        etiqueta(card, mundo.upper(), bold=True, bg=T.BG_CARD).pack(anchor="w")
+        for slug in sup:
+            fila = tk.Frame(card, bg=T.BG_CARD)
+            fila.pack(fill="x", pady=2)
+            estrella = "SOMBRA" if slug in prog.sombra else "vencido"
+            etiqueta(fila, f"{servicio.modulo(slug).alias} — {estrella}",
+                     bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
+            boton(fila, "REJUGAR", (lambda s=slug: on_rejugar(s)) if on_rejugar else None,
+                  fg=T.ACCENT, side="right")
+    for mundo, slugs in mundos.items():
+        pct = _pct(prog, slugs)
+        listo = pct == 100
+        fila = tarjeta(parent)
+        etiqueta(fila, f"{'PANTEÓN' if listo else 'PANTEÓN ???'} — {mundo} ({pct}%)",
+                 bold=True, bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
+        b = boton(fila, "INICIAR", (lambda mw=mundo: on_panteon(mw)) if on_panteon else None,
+                  fg=T.TEXTO_SOBRE_NEON, bg=T.ROJO, side="right")
+        if not listo:
+            b.config(state="disabled")
+    if not hay:
+        card = tarjeta(parent)
+        etiqueta(card, "Aún no vences ningún jefe. Completa capítulos desde el mapa.",
+                 bg=T.BG_CARD).pack(anchor="w")
+
+
+def vista_ajustes(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
+                  on_dlc=None, on_anim=None, on_reset_arena=None,
+                  on_reset_progreso=None) -> None:
+    limpiar(parent)
+    titulo(parent, "AJUSTES")
+    card = tarjeta(parent)
+    var_dlc = tk.BooleanVar(master=parent, value=prog.dlc)
+    fila = tk.Frame(card, bg=T.BG_CARD)
+    fila.pack(fill="x")
+    etiqueta(fila, "Módulos avanzados (DLC)", bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
+    tk.Checkbutton(fila, variable=var_dlc, bg=T.BG_CARD, fg=T.TEXTO,
+                   activebackground=T.BG_CARD, selectcolor=T.BG_PANEL,
+                   command=lambda: on_dlc(var_dlc.get()) if on_dlc else None).pack(side="right")
+    etiqueta(card, "Desbloquea los 8 capítulos difíciles incluidos en el exe. "
+                   "Pueden generar más alertas en Defender.",
+             fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD, wraplength=900).pack(fill="x", pady=(4, 8))
+    var_anim = tk.BooleanVar(master=parent, value=prog.anim)
+    fila2 = tk.Frame(card, bg=T.BG_CARD)
+    fila2.pack(fill="x")
+    etiqueta(fila2, "Animaciones", bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
+    tk.Checkbutton(fila2, variable=var_anim, bg=T.BG_CARD,
+                   activebackground=T.BG_CARD, selectcolor=T.BG_PANEL,
+                   command=lambda: on_anim(var_anim.get()) if on_anim else None).pack(side="right")
+
+    fila = tarjeta(parent)
+    b1 = boton(fila, "RESET ARENA", on_reset_arena, fg=T.VERDE)
+    b1.pack(side="left", expand=True, fill="x", padx=4)
+    b2 = boton(fila, "RESET PROGRESO", on_reset_progreso, fg=T.ROJO)
+    b2.pack(side="left", expand=True, fill="x", padx=4)
+
+    rutas = servicio.lab.rutas()
+    card = tarjeta(parent)
+    etiqueta(card, "RUTAS ACTIVAS", fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(anchor="w")
+    etiqueta(card, f"arena: {rutas['lab_dir']}", size=11, bg=T.BG_CARD).pack(anchor="w")
+    etiqueta(card, f"logs:  {rutas['logs_dir']}", size=11, bg=T.BG_CARD).pack(anchor="w")
+
+
+def vista_combate(parent, servicio: ServicioLaboratorio, slug: str,
+                  heroe_hp: int, enemigo_hp: int, bitacora: list[str],
+                  terminado: str | None, on_atacar=None, on_analizar=None,
+                  on_parchar=None, on_capturar=None) -> None:
+    limpiar(parent)
+    m = servicio.modulo(slug)
+    titulo(parent, f"COMBATE: {m.alias} ({slug})")
+    estilo = ttk.Style(parent)
+    for nombre, color in (("Rival", T.ROJO), ("Heroe", T.VERDE)):
+        try:
+            estilo.configure(f"{nombre}.Horizontal.TProgressbar",
+                             troughcolor=T.BG_HOVER, background=color, borderwidth=0)
+        except tk.TclError:
+            pass
+    card = tarjeta(parent)
+    etiqueta(card, f"RIVAL — {enemigo_hp}%", fg=T.ROJO, size=11, bg=T.BG_CARD).pack(anchor="w")
+    ttk.Progressbar(card, value=max(0, min(100, enemigo_hp)), maximum=100,
+                    style="Rival.Horizontal.TProgressbar").pack(fill="x", pady=(2, 8))
+    etiqueta(card, f"HÉROE (integridad arena) — {heroe_hp}%", fg=T.VERDE,
+             size=11, bg=T.BG_CARD).pack(anchor="w")
+    ttk.Progressbar(card, value=max(0, min(100, heroe_hp)), maximum=100,
+                    style="Heroe.Horizontal.TProgressbar").pack(fill="x", pady=2)
+
+    fin = terminado is not None
+    fila = tk.Frame(parent, bg=T.BG)
+    fila.pack(fill="x", pady=6)
+    b = boton(fila, "ATACAR", on_atacar, fg=T.TEXTO_SOBRE_NEON, bg=T.ROJO)
+    if fin:
+        b.config(state="disabled")
+    b = boton(fila, "ANALIZAR", on_analizar, fg=T.AZUL)
+    if fin:
+        b.config(state="disabled")
+    b = boton(fila, "PARCHEAR", on_parchar, fg=T.VERDE)
+    if fin:
+        b.config(state="disabled")
+    b = boton(fila, "CAPTURAR", on_capturar, fg=T.MORADO)
+    if fin or enemigo_hp >= 20:
+        b.config(state="disabled")
+
+    caja = tk.Frame(parent, bg=T.BG_CONSOLA, padx=10, pady=8)
+    caja.pack(fill="x", pady=4)
+    lineas = bitacora[-8:] or ["El bicho emerge... elige tu movimiento."]
+    for linea in lineas:
+        etiqueta(caja, linea, fg=T.TEXTO_CONSOLA, size=11, bg=T.BG_CONSOLA,
+                 wraplength=1000).pack(fill="x", anchor="w")
+
+
+def vista_portada(parent, servicio: ServicioLaboratorio, siguiente: str,
+                  on_jugar=None, on_como=None) -> None:
+    limpiar(parent)
+    parent.config(bg=T.BG)
+    m = servicio.modulo(siguiente)
+    tk.Frame(parent, bg=T.BG).pack(expand=True)
+    etiqueta(parent, "EASML", fg=T.ACCENT, size=64, bold=True, bg=T.BG,
+             anchor="center").pack()
+    etiqueta(parent, "LABORATORIO-JUEGO EDUCATIVO DE CIBERSEGURIDAD",
+             fg=T.TEXTO_DIM, size=14, bg=T.BG, anchor="center").pack()
+    etiqueta(parent, "100% simulado: nada sale de directorio_pruebas/",
+             fg=T.AMARILLO, size=13, bg=T.BG, anchor="center").pack(pady=(6, 18))
+    boton(parent, f"JUGAR: {m.alias}", on_jugar, fg=T.TEXTO_SOBRE_NEON,
+          bg=T.ACCENT, side="top")
+    boton(parent, "CÓMO JUGAR", on_como, fg=T.MORADO, side="top")
+    tk.Frame(parent, bg=T.BG).pack(expand=True)
+    etiqueta(parent, "v1.0.0.0-alpha — alpha cerrada, todo puede romperse",
+             fg=T.TEXTO_DIM, size=11, bg=T.BG, anchor="center").pack()

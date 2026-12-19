@@ -27,14 +27,6 @@ keylog.log
 dns_tunnel_log.txt
 directorio_pruebas/
 assets/generate_icons.py
-# web/ (Astro Starlight, monorepo: Root Directory = web/)
-web/node_modules/
-web/dist/
-web/.astro/
-# artefactos de scripts/generar_indice.py (regenerables, no editar)
-# (la portada index.mdx y las guías son curadas y sí se versionan)
-web/src/content/docs/modulos/
-web/src/data/modulos.json
-# salidas de empaquetado (flet pack / PyInstaller)
+# salidas de empaquetado (PyInstaller)
 dist/
 build/

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "escenas": {"trojan": ["setup", "simular", "defensa"]},
+  "minijefe": {"trojan": {"ok": true, "cien": false}},
+  "megajefe": {},
+  "sombra": [],
+  "panteon": {},
+  "dlc": false,
+  "anim": true
+}

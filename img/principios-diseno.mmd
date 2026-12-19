@@ -1,0 +1,13 @@
+flowchart LR
+    DRY["DRY<br/>modulos/common/ compartido"]
+    SAFE["SAFE<br/>solo en directorio lab"]
+    EDU["EDU<br/>paso a paso explicado"]
+    MOD["MODULAR<br/>14 modulos independientes"]
+
+    DRY --> SETUP["lab_setup.py unico"]
+    DRY --> COMMON["paths.py, salida.py, archivos.py<br/>runtime.py, generators.py"]
+    SAFE --> CHECK["verifica archivos de prueba"]
+    SAFE --> CLEAN["Setup reversa todo"]
+    EDU --> BANNER["información en panel GUI"]
+    EDU --> STEP["eventos linea/fin en consola"]
+    MOD --> ISOLATE["cada modulo autocontenido"]

@@ -387,26 +387,10 @@ def limpiar():
     safe_print(color(f"\n  Limpieza completada: {removed} artefactos eliminados.\n", 'green'))
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Simulacion educativa de Keylogger",
-        epilog=(
-            "NO captura teclas reales. Genera sesiones ficticias en\n"
-            "directorio_pruebas/keylog.log con fines educativos."
-        ),
-    )
-    parser.add_argument(
-        '--clean',
-        action='store_true',
-        help='Eliminar directorio_pruebas/ y logs',
-    )
-    args = parser.parse_args()
-
-    if args.clean:
-        limpiar()
-    else:
-        ejecutar_simulacion()
-
-
 if __name__ == "__main__":
-    main()
+    from modulos.common.runtime import main_script
+
+    sys.exit(main_script(
+        ejecutar_simulacion, limpiar, "Simulacion educativa de Keylogger",
+        epilogo=("NO captura teclas reales. Genera sesiones ficticias en\n"
+                 "directorio_pruebas/keylog.log con fines educativos.")))

@@ -4,23 +4,14 @@ import sys
 import unittest
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
-MODULOS = [
-    ("ransomware", "ransomware.py", "respuesta_a_incidentes.py"),
-    ("wiper", "wiper.py", "auditoria_de_integridad.py"),
-    ("keylogger", "keylogger.py", "cazador_de_amenazas.py"),
-    ("worm", "worm.py", "monitoreo_de_red.py"),
-    ("trojan", "trojan.py", "inspeccion_de_contenido.py"),
-    ("backdoor", "backdoor.py", "auditoria_de_persistencia.py"),
-    ("rootkit", "rootkit.py", "monitoreo_del_kernel_ganchos.py"),
-    ("botnet", "botnet.py", "mitigacion_ddos_filtros.py"),
-    ("steganography", "steganography.py", "analisis_esteganografico.py"),
-    ("fileless", "fileless.py", "inspeccion_de_memoria_volatile.py"),
-    ("logic_bomb", "logic_bomb.py", "analisis_de_desencadenadores.py"),
-    ("cryptominer", "cryptominer.py", "monitoreo_de_recursos_cpu.py"),
-    ("supply_chain", "supply_chain.py", "verificacion_de_dependencias_sca.py"),
-    ("dns_tunneling", "dns_tunneling.py", "deteccion_de_anomalias_dns.py"),
-]
+# Derivada del catálogo (data/catalogo.json): un módulo nuevo se registra ahí
+# y el smoke lo cubre sin tocar este archivo.
+from app.adaptadores.catalogo_json import cargar_catalogo  # noqa: E402
+
+MODULOS = [(m.slug, m.script, m.defensa) for m in cargar_catalogo().modulos]
 
 
 def _run_script(relative_path, timeout=30):
@@ -41,15 +32,15 @@ class TestArchivosExistentes(unittest.TestCase):
         self.assertTrue(os.path.isfile(path), f"No existe: {path}")
 
     def test_gui_entry_exists(self):
-        path = os.path.join(_REPO_ROOT, "flet_main.py")
+        path = os.path.join(_REPO_ROOT, "app", "__main__.py")
         self.assertTrue(os.path.isfile(path), f"No existe: {path}")
 
     def test_gui_config_exists(self):
-        path = os.path.join(_REPO_ROOT, "app", "config.py")
+        path = os.path.join(_REPO_ROOT, "data", "catalogo.json")
         self.assertTrue(os.path.isfile(path), f"No existe: {path}")
 
     def test_gui_styles_exists(self):
-        path = os.path.join(_REPO_ROOT, "gui_flet", "theme.py")
+        path = os.path.join(_REPO_ROOT, "app", "adaptadores", "tk", "theme.py")
         self.assertTrue(os.path.isfile(path), f"No existe: {path}")
 
     def test_common_utils_exists(self):

@@ -1,88 +1,103 @@
 # AGENTS.md
 
-## Qué es este repo
-
-Laboratorio educativo de malware en Python con 14 módulos independientes, cada uno con simulación + defensa + README. GUI Flet (`gui_flet/`, entry point `flet_main.py`). Wiki/docs en `web/` (Astro Starlight).
+Laboratorio educativo de malware: 14 módulos independientes (simulación +
+defensa + README) en Python, GUI **Tkinter** (solo stdlib) lanzada con
+`python -m app`, wiki Markdown en `wiki/`. Repo políglota a futuro: Python es
+la incubadora de funcionalidades nuevas; TS/Rust/etc. entran por los puertos
+de `contracts/v1/` solo con motivo (UI, memoria/seguridad, rendimiento).
 
 ## Comandos
 
 ```bash
-python core/lab_setup.py              # Genera 12 archivos de prueba en directorio_pruebas/
-python core/lab_setup.py --clean      # Limpia artefactos (lab_data/logs, output, samples, temp + directorio_pruebas)
-python flet_main.py                   # GUI Flet (requiere flet==1.0.0)
-python flet_main.py --web             # Flet en navegador local (puerto 8550)
-python scripts/generar_indice.py --check       # Sincronía config ↔ READMEs (CI)
-python scripts/generar_indice.py --check-links # Refs HTTP vivas (manual, con red)
-python scripts/auditar_flet.py        # API Flet válida contra instalado (CI)
-bash scripts/build.sh                 # Empaquetado local (canónico: release.yml en CI)
-python -m unittest discover tests     # 51 tests (unittest, no pytest)
-python -m unittest tests.test_common  # Solo test_common (paths)
-python -m unittest tests.test_smoke   # Smoke tests: --help en cada script
-python -m unittest tests.test_flet    # GUI Flet (omite lo que requiere flet si falta)
+python -m app                          # GUI Tkinter (sin display: xvfb-run en CI Linux)
+python -m app --help|--clean           # sin importar Tk; --clean no borra el progreso
+python core/lab_setup.py [--clean|--status]   # arena: 12 archivos en directorio_pruebas/
+python -m unittest discover tests      # unittest, NO pytest, sin conteo fijo
+python -m unittest tests.test_tk       # ejecutor/tema/quiz sin display; widgets se saltean sin DISPLAY
+ruff check app core modulos/common scripts tests   # gate fase 1 (pyproject): solo E9,F821,F822
+python scripts/generar_indice.py --check         # catálogo ↔ disco ↔ diagramas (CI)
+python scripts/generar_indice.py --check-links   # refs HTTP vivas (manual, con red)
+python scripts/generar_diagramas.py --check      # sin mermaid en READMEs, JPG+fuente presentes
+python scripts/build.py [version]      # PyInstaller local; canónico: tag v* → release.yml
+bandit -r app core modulos/common scripts tests -ll   # CI security; la simulación se excluye a propósito
 ```
+
+QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check …` →
+`generar_indice.py --check` → `generar_diagramas.py --check`.
 
 ## Arquitectura
 
-- **Dos paquetes de utilidades**, no confundir:
-  - `modulos/common/` — paths, utils, cleanup, generators, strip_ansi (usado por todos los módulos)
-  - `core/` — solo `base_module.py` (ABCs `BaseThreat`/`BaseDefense`) y `lab_setup.py`
-- **No existe `core/common.py`** — los imports van desde `modulos.common.*`
-- **`modulos/` NO es un paquete** (no tiene `__init__.py`). Solo `modulos/common/` lo es.
-- **Cada módulo hace `sys.path.insert(0, _DIR_RAIZ)`** al inicio — los scripts suben desde `modulos/{nombre}` (3 niveles) o `gui/` (2 niveles) para resolver rutas absolutas.
-- **Módulo = 3 archivos**: `{nombre}.py` (threat), `{defensa}.py` (defense), `README.md`. Nombres de defensa en `gui/config.py` → `NOMBRES_DEFENSA`.
-- **Los directorios NO tienen prefijo numérico**: `modulos/ransomware/`, no `01_ransomware/`.
-- **flet_main.py es el único entrypoint**. No existe `tui.py` ni `gui.py`.
+- **`contracts/v1/` es la frontera entre lenguajes:** schemas de catálogo/
+  progreso/eventos, `protocolo-scripts.md` (`lab-script-v1`) y fixtures.
+  La fuente de datos es **`data/catalogo.json`** (explícito: slug, script,
+  defensa literal, CIA/CIS, URL, metadatos de juego, `runtime`, `protocolo`).
+  No derivar nombres de archivos ni duplicar el catálogo en código/tests:
+  `tests/test_smoke.py` lo deriva de ahí.
+- **`app/` es el paquete de la aplicación**, en capas:
+  - `dominio/` puro (sin Tk/disco/procesos): `catalogo.py`, `progreso.py`
+    (reglas + estado tipado), `combate.py` (salud inyectada), `quiz.py`.
+  - `aplicacion/` — `puertos.py` (Protocols + `Evento` serializable) y
+    `servicios.py` (casos de uso que orquestan los puertos).
+  - `adaptadores/` — `disco.py` (rutas/`lab_setup`/progreso JSON v1),
+    `proceso.py` (subprocess en dev, `runpy` en congelado; eventos
+    `linea|fin|error`), `catalogo_json.py` y `tk/` (GUI desechable: tema,
+    vistas, diálogo quiz, ventana). `tk/` no contiene reglas de negocio.
+- **`core/`**: `lab_setup.py` (único generador de la arena; su
+  `GENERATOR_MAP` lo reutiliza el adaptador de disco) y `base_module.py`
+  (ABCs `BaseThreat`/`BaseDefense`; hoy solo ransomware y wiper las usan).
+- **`modulos/` NO es paquete.** Cada script es autónomo y ejecutable por ruta:
+  `sys.path.insert(0, _DIR_RAIZ)` (3 niveles) e importa `modulos.common.*`.
+  No existe `core/common.py` ni `gui/` ni `web/` (retirados: no resucitar).
+  Módulo = carpeta **sin prefijo numérico** + `{slug}.py` + defensa con nombre
+  propio + `README.md`. El número vive en `data/catalogo.json`, no en disco.
+- **`modulos/common/`**: `paths.py` (única fuente de rutas: independiente del
+  cwd, `EASML_HOME` redirige en tests, congelado ≠ dev), `salida.py`,
+  `archivos.py`, `generators.py`, `runtime.py` (protocolo de scripts:
+  `--help/--clean`, códigos, `EASML_RITMO=0` para tests). `utils.py` es la
+  **fachada compatible** que re-exporta los nombres históricos (`LOG_LINES`,
+  `log`, `banner`, `write_log`, …) — los 28 scripts importan desde ahí.
+  La migración al runtime es gradual: pilotos ransomware/keylogger; el resto
+  conserva su `main()` propio hasta tocarlo.
 
-## `lab_data/` — Estructura persistente
+## Invariantes que no se rompen
 
-`write_log(filename, msg)` en `modulos/common/utils.py` escribe a `lab_data/logs/{basename}`.
-
-## Diseño de la GUI
-
-- **Inspiración**: Zen Browser + Brutalism
-- **Fondo**: `#0d0f14` / paneles `#1a1d27` — **Consola**: `#0a0c10` con texto verde
-- **Colores semánticos**: Rojo (`#f7768e`) Simular / Azul (`#7aa2f7`) Defensa / Verde (`#9ece6a`) Clean / Amarillo (`#e0af68`) Setup / Púrpura (`#bb9af7`) Readme / Naranja (`#ff9e64`) Juego
+- **Confinamiento:** todo escribe solo en `directorio_pruebas/` y
+  `lab_data/`. Nada de payloads reales ni red externa. Toda acción
+  destructiva es reversible con `--clean`, y `--clean` **nunca** borra
+  `lab_data/progreso.json` (schema v1) ni artefactos de otros módulos.
+- **Logs siempre** en `lab_data/logs/{basename}.log` vía `write_log`.
+- **Congelado (PyInstaller):** recursos en `_MEIPASS` (solo lectura:
+  `modulos/`, `assets/`, `core/`, `data/`), escribible junto al ejecutable;
+  los scripts corren en-proceso con `runpy` y `sys.exit` no mata la GUI.
+  Cero rutas relativas al repo fuera de `paths.py`.
+- **Tk**: nunca tocar widgets desde hilos; los eventos del ejecutor vuelven
+  por `queue` + `after()`. Guía = `Listbox` de secciones + `Text` nativo
+  (sin motor Markdown; `PhotoImage` no lee JPG, van como marcador).
+- **Tema** `red_neon`: constantes/hex en `app/adaptadores/tk/theme.py`,
+  nombres estables (vistas y tests dependen).
+- **Diagramas:** nada de bloques ` ```mermaid ` en READMEs. Fuente `.mmd` +
+  JPG versionados junto al doc; regenerar con
+  `python scripts/generar_diagramas.py` (requiere `mmdc` + Pillow, manual).
+- **Wiki:** `wiki/*.md` versionada y enlazando a `modulos/*/README.md`
+  (no duplicar); requisitos/trazabilidad en `docs/REQUISITOS.md`.
 
 ## Convenciones
 
-- **Idioma**: código y documentación en español
-- **Imports**: desde `modulos.common.*`, `gui.*`; NO desde `core.common`
-- Todo script de módulo debe soportar `--help` y `--clean`
-- `core/lab_setup.py` es el único generador de archivos de prueba (DRY)
-- Cada módulo es autocontenido; no depender de otros módulos
-- Scripts de defensa tienen nombre personalizado por módulo (NO `defensa.py`)
-- **Branches**: `main` → `develop` → features/fixes. Merge con `--no-ff`, tag con `-a vX.X.X easmlix`
-- **Flujo de bugs**:
-  1. **Bug en develop**: rama `fix/<descripcion>` desde `develop`. Ejecutar tests y PR → `develop`.
-  2. **Bug en main** (producción): rama `hotfix/<descripcion>` desde `main`. PR → `main`, luego merge `main` → `develop` para sincronizar.
-  3. **Formato commits**: `fix: descripción corta del bug`
-  4. **QA previo al PR**: ejecutar `python -m unittest discover tests`. Usar `@bluehat` para revisión funcional y `@debugfix` para corrección automatizada. `@redhat` solo si el bug tiene implicaciones de seguridad.
-
-## Tests
-
-```bash
-python -m unittest discover tests     # 51 tests
-python -m unittest tests.test_common  # Solo paths
-python -m unittest tests.test_smoke   # Smoke tests: --help en cada script + lab_setup --clean
-```
-
-Smoke tests solo verifican que `--help` funcione. `tests/test_flet.py` cubre la GUI
-Flet headless (runner, quiz, vistas, layout, modo frozen). Requisitos funcionales
-en `docs/REQUISITOS.md` (trazabilidad test ↔ requisito).
-
-## Requisitos
-
-- **Python 3.10+**, sin dependencias de sistema (Flet trae su runtime)
-- `pip install -r requirements.txt` (solo `flet==1.0.0`)
-
-## Seguridad
-
-- NUNCA ejecutar scripts fuera del directorio del laboratorio
-- NUNCA crear payloads o archivos dañinos reales
-- NUNCA conexiones de red reales al exterior (solo simulados/localhost)
-- TODA acción destructiva debe ser reversible con `--clean`
+- Código y documentación en **español**. Commits convencionales (`feat:`,
+  `fix:`, …) en español.
+- Módulo nuevo = carpeta + 3 archivos + entrada en `data/catalogo.json`;
+  seguir `wiki/nuevo-modulo.md`. Sin dependencias entre módulos.
+- Trabajo solo, **trunk-based en `main`**: sin ramas develop/feature.
+  Verificar la suite antes de commit/tag. Tag anotado `v*` dispara
+  `release.yml` (pre-release si lleva `-alpha`/`-beta`).
+- **Nueva funcionalidad creativa: primero en Python**, detrás de un puerto.
+  Extraer a TS/Rust/otro solo tras estabilizar, con motivo registrado y
+  pasando las fixtures de `contracts/v1/`; jamás importar código entre
+  lenguajes (solo datos/procesos/JSON).
+- Requisitos: **Python 3.10+ sin dependencias de runtime** (Tk = stdlib; en
+  Linux el paquete `tk` del sistema). Empaquetar: `scripts/build.py`.
 
 ## Assets
 
-- `assets/modulos/*.png` — 14 iconos PNG 100×100 para la GUI
-- Para regenerar: `python assets/generate_icons.py`
+- `assets/modulos/{slug}.png` (+`_sombra` para jefes) versionados; regenerar
+  chibis con `scripts/generar_chibis.py` (Pillow, manual).

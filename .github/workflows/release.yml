@@ -1,7 +1,7 @@
 name: release
 
 # Se dispara al pushear un tag v* (ej: v1.0.0.0-alpha).
-# Empaqueta la GUI Flet con `flet pack` en los 3 OS y publica los binarios
+# Empaqueta la GUI Tkinter con PyInstaller en los 3 OS y publica los binarios
 # en GitHub Releases. Tags con -alpha/-beta se marcan pre-release.
 
 on:
@@ -33,28 +33,14 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Instalar dependencias (flet + flet pack + PyInstaller)
-        # flet pack NO trae PyInstaller: lo exige instalado aparte.
+      - name: Instalar PyInstaller
         run: pip install -r requirements.txt pyinstaller
 
-      - name: Empaquetar con flet pack
-        # Metadatos gratis anti-SmartScreen: sin firma Authenticode ($0),
-        # pero con empresa/versión/descripción el aviso baja un nivel.
-        # --file-version exige formato n.n.n.n (1.0.0.0 calza).
+      - name: Empaquetar con PyInstaller (scripts/build.py)
         run: |
           VER="${GITHUB_REF_NAME#v}"
           VER="${VER%%-*}"
-          flet pack flet_main.py -n EASML \
-            --product-name EASML \
-            --product-version "$VER" \
-            --file-version "$VER" \
-            --company-name EASML \
-            --file-description "EASML: laboratorio-juego educativo de ciberseguridad (simulaciones contenidas)" \
-            --copyright "EASML contributors" \
-            --add-data "assets:assets" \
-            --add-data "modulos:modulos" \
-            --add-data "core:core" \
-            --distpath dist
+          python scripts/build.py "$VER"
         shell: bash
 
       - name: Arena pre-creada + zip (Windows)

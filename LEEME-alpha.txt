@@ -7,12 +7,11 @@ INSTALAR (Windows)
 1. Descarga EASML-windows.zip del Release y descomprímelo donde quieras.
 2. Windows SmartScreen dirá "aplicación no reconocida": click
    "Más información" > "Ejecutar de todas formas".
-   (Sin firma de pago no hay forma de evitarlo; el exe trae metadatos
-   EASML + versión para que el aviso sea el leve, no el grave.)
+   (Sin firma de pago no hay forma de evitarlo.)
 3. Si Defender reclama, permite SOLO la carpeta descomprimida o agrega
    una exclusión para ella. El juego solo escribe dentro de su carpeta
    (directorio_pruebas/ + lab_data/). Nada sale de ahí.
-4. Ejecuta EASML.exe. Si parte en modo historia con EISENHORSE, ganaste.
+4. Ejecuta EASML\EASML.exe. Si parte en modo historia con EISENHORSE, ganaste.
 
 VERIFICAR INTEGRIDAD
 --------------------

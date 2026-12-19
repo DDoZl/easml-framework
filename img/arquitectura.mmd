@@ -1,0 +1,43 @@
+graph TB
+    subgraph "Punto de entrada"
+        GUI["python -m app<br/>GUI Tkinter (stdlib)"]
+    end
+
+    subgraph "core/"
+        SETUP["lab_setup.py<br/>generador de archivos de prueba"]
+        BASE["base_module.py<br/>ABCs BaseThreat / BaseDefense"]
+    end
+
+    subgraph "app/"
+        DOM["dominio/ (puro)<br/>adaptadores/disco · proceso · tk"]
+        CAT["data/catalogo.json<br/>contratos/v1/"]
+    end
+
+    subgraph "modulos/common/ · utilidades compartidas"
+        COMMON["paths.py, utils.py (fachada)<br/>salida.py, archivos.py, runtime.py, generators.py"]
+    end
+
+    subgraph "modulos/ · 14 amenazas sin prefijo numérico"
+        M01["ransomware"]
+        M02["wiper"]
+        M03["keylogger"]
+        M04["worm"]
+        M05["trojan"]
+        M06["backdoor"]
+        M07["rootkit"]
+        M08["botnet"]
+        M09["steganography"]
+        M10["fileless"]
+        M11["logic_bomb"]
+        M12["cryptominer"]
+        M13["supply_chain"]
+        M14["dns_tunneling"]
+    end
+
+    GUI --> DOM
+    DOM --> CAT
+    DOM -.ejecuta por proceso.-> M01 & M02 & M03 & M04 & M05 & M06 & M07
+    DOM -.ejecuta por proceso.-> M08 & M09 & M10 & M11 & M12 & M13 & M14
+    M01 & M02 & M03 & M04 & M05 & M06 & M07 --> COMMON
+    M08 & M09 & M10 & M11 & M12 & M13 & M14 --> COMMON
+    DOM --> SETUP

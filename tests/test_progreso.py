@@ -1,4 +1,4 @@
-"""Progreso de campaña: persistencia separada de la arena (menu-mapa)."""
+"""Progreso de campaña: reglas puras + persistencia JSON separada de la arena."""
 
 import os
 import unittest
@@ -17,42 +17,44 @@ class ProgresoTests(unittest.TestCase):
         del os.environ["EASML_HOME"]
 
     def test_ciclo_minijefe_cien_desbloquea_sombra(self):
-        from app import progreso as PG
-        p = PG.cargar()
-        self.assertFalse(p["dlc"])
-        PG.marcar_escena(p, "trojan", "simular")
-        self.assertIn("simular", p["escenas"]["trojan"])
-        nuevo = PG.registrar_minijefe(p, "trojan", True, 0, 0, 3, 3)
+        from app.adaptadores.disco import RepoProgresoJSON
+        repo = RepoProgresoJSON()
+        p = repo.cargar()
+        self.assertFalse(p.dlc)
+        self.assertEqual(p.version, 1)
+        p.marcar_escena("trojan", "simular")
+        self.assertIn("simular", p.escenas["trojan"])
+        nuevo = p.registrar_minijefe("trojan", True, 0, 0, 3, 3)
         self.assertTrue(nuevo)
-        self.assertIn("trojan", p["sombra"])
-        # Repetir el 100% no duplica ni re-reporta como nuevo
-        self.assertFalse(PG.registrar_minijefe(p, "trojan", True, 0, 0, 3, 3))
-        self.assertEqual(p["sombra"].count("trojan"), 1)
-        # Aprobado con pistas no es 100%
-        self.assertFalse(PG.registrar_minijefe(p, "worm", True, 1, 0, 2, 2))
-        self.assertNotIn("worm", p["sombra"])
-        self.assertTrue(p["minijefe"]["worm"]["ok"])
-        PG.guardar(p)
-        p2 = PG.cargar()
-        self.assertEqual(p2["minijefe"]["trojan"]["cien"], True)
+        self.assertIn("trojan", p.sombra)
+        self.assertFalse(p.registrar_minijefe("trojan", True, 0, 0, 3, 3))
+        self.assertEqual(p.sombra.count("trojan"), 1)
+        self.assertFalse(p.registrar_minijefe("worm", True, 1, 0, 2, 2))
+        self.assertNotIn("worm", p.sombra)
+        self.assertTrue(p.minijefe["worm"]["ok"])
+        repo.guardar(p)
+        p2 = repo.cargar()
+        self.assertEqual(p2.minijefe["trojan"]["cien"], True)
+        self.assertEqual(p2.a_dict()["version"], 1)
 
     def test_reset_no_toca_arena(self):
-        from app import progreso as PG
-        p = PG.cargar()
-        PG.marcar_escena(p, "trojan", "setup")
-        PG.guardar(p)
-        PG.reset()
-        p2 = PG.cargar()
-        self.assertEqual(p2["escenas"], {})
+        from app.adaptadores.disco import RepoProgresoJSON
+        repo = RepoProgresoJSON()
+        p = repo.cargar()
+        p.marcar_escena("trojan", "setup")
+        repo.guardar(p)
+        repo.reset()
+        p2 = repo.cargar()
+        self.assertEqual(p2.escenas, {})
 
     def test_siguiente_capitulo(self):
-        from app import progreso as PG
-        from app.config import orden_campana
-        p = PG.cargar()
-        camp = orden_campana()
-        self.assertEqual(PG.siguiente_capitulo(p, camp), "trojan")
-        PG.registrar_minijefe(p, "trojan", True, 0, 1, 2, 3)
-        self.assertEqual(PG.siguiente_capitulo(p, camp), camp[1])
+        from app.adaptadores.catalogo_json import cargar_catalogo
+        from app.dominio.progreso import ProgresoCampania
+        p = ProgresoCampania()
+        camp = cargar_catalogo().orden_campana()
+        self.assertEqual(p.siguiente_capitulo(camp), "trojan")
+        p.registrar_minijefe("trojan", True, 0, 1, 2, 3)
+        self.assertEqual(p.siguiente_capitulo(camp), camp[1])
 
 
 if __name__ == "__main__":

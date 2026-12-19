@@ -170,12 +170,8 @@ class RansomwareThreat(BaseThreat):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Módulo de Simulación Ransomware")
-    parser.add_argument('--clean', action='store_true', help='Limpia el entorno de simulación')
-    args = parser.parse_args()
+    from modulos.common.runtime import main_script
 
-    ataca = RansomwareThreat()
-    if args.clean:
-        ataca.limpiar()
-    else:
-        ataca.ejecutar()
+    _ataca = RansomwareThreat()
+    sys.exit(main_script(_ataca.ejecutar, _ataca.limpiar,
+                         "Módulo de Simulación Ransomware"))

@@ -28,12 +28,26 @@ con versionado de 4 números (`Mayor.Menor.Parche.Build`, calza con
 ## [Unreleased]
 
 ### Added
-- wiki estructurada: portada, instalación, interfaz, gobernanza, nuevo módulo
-  (migración actualizada de la wiki antigua de GitHub)
-- diagramas mermaid renderizados en la wiki (cliente, mermaid@11)
+- contratos neutros `contracts/v1/` (schemas catálogo/progreso/eventos,
+  protocolo `lab-script-v1`, fixtures) y catálogo como datos en
+  `data/catalogo.json` (fuente única, sin derivar nombres)
+- `app/` en capas dominio/aplicación/adaptadores; `modulos/common/` partido
+  en `salida`/`archivos`/`runtime` con `utils.py` como fachada compatible
+- wiki versionada en `wiki/` (enlaza a los README de módulos, sin duplicarlos)
+- diagramas como JPG nativos en GitHub con fuente `.mmd` versionada
+  (`scripts/generar_diagramas.py`)
 
 ### Changed
-- `generar_indice.py` ya no genera la portada (curada como `index.mdx`)
+- GUI **Flet → Tkinter** (stdlib, paridad completa: portada, historia, mapa,
+  jefes/panteón, ajustes, combate, quiz, guía por secciones); entrypoint
+  `python -m app`; empaquetado con PyInstaller directo (`scripts/build.py`)
+- `generar_indice.py` deja de generar la wiki: ahora solo valida el catálogo
+
+### Removed
+- `web/` (Astro/Vercel), `gui_flet/`, `flet_main.py`, `scripts/auditar_flet.py`
+  y la dependencia `flet` (runtime solo stdlib)
+- `modulos/common/cleanup.py` (duplicado sin llamantes); `utils.cleanup`
+  ahora confina los patrones al laboratorio
 
 ## [5.0.0] - 2026-09-18
 

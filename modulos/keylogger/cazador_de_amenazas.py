@@ -312,26 +312,10 @@ def limpiar():
     safe_print(color(f"\n  Limpieza completada: {removed} artefactos eliminados.\n", 'green'))
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Defensa contra simulacion de Keylogger",
-        epilog=(
-            "Detecta logs de keylogger, analiza datos sensibles capturados\n"
-            "y elimina artefactos."
-        ),
-    )
-    parser.add_argument(
-        '--clean',
-        action='store_true',
-        help='Eliminar directorio_pruebas/ y logs residuales',
-    )
-    args = parser.parse_args()
-
-    if args.clean:
-        limpiar()
-    else:
-        ejecutar_escaneo()
-
-
 if __name__ == "__main__":
-    main()
+    from modulos.common.runtime import main_script
+
+    sys.exit(main_script(
+        ejecutar_escaneo, limpiar, "Defensa contra simulacion de Keylogger",
+        epilogo=("Detecta logs de keylogger, analiza datos sensibles capturados\n"
+                 "y elimina artefactos.")))

@@ -167,21 +167,4 @@ porque implica calcular millones de hashes por segundo hasta encontrar uno valid
 
 ---
 
-```mermaid
-flowchart TD
-    A[Infeccion via phishing/exploit] --> B[Conexion al pool de minado]
-    B --> C[Recibe trabajo del pool]
-    C --> D[Calcula hashes SHA-256]
-    D --> E{Hash < dificultad?}
-    E -->|No| D
-    E -->|Si| F[Envia resultado al pool]
-    F --> G[Recibe recompensa]
-    G --> C
-    A --> H[Oculta proceso con nombre falso]
-    A --> I[Consumo maximo de CPU/GPU]
-    I --> J[Degradacion del sistema]
-    I --> K[Fans acelerados, calor excesivo]
-    style A fill:#e74c3c,color:#fff
-    style I fill:#e67e22,color:#fff
-    style J fill:#e74c3c,color:#fff
-```
+![Diagrama de amenaza y defensa de cryptominer](img/diagrama.jpg)

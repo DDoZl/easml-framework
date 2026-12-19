@@ -148,12 +148,8 @@ class RansomwareDefense(BaseDefense):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Módulo de Defensa Ransomware")
-    parser.add_argument('--clean', action='store_true', help='Limpia los entornos asociados')
-    args = parser.parse_args()
+    from modulos.common.runtime import main_script
 
-    defensa = RansomwareDefense()
-    if args.clean:
-        defensa.limpiar_entorno()
-    else:
-        defensa.analizar_y_mitigar()
+    _defensa = RansomwareDefense()
+    sys.exit(main_script(_defensa.analizar_y_mitigar, _defensa.limpiar_entorno,
+                         "Módulo de Defensa Ransomware"))

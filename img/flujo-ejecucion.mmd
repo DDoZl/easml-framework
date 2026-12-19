@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant E as Estudiante
+    participant G as python -m app (Tk)
+    participant S as core/lab_setup.py
+    participant M as modulos/<slug>/
+
+    E->>G: python -m app
+    G->>E: Renderiza portada y panel (Datos CIA/CIS)
+    E->>G: Selecciona módulo en el sidebar
+    G->>S: Setup si la arena está vacía
+    G->>M: Ejecuta subproceso en un hilo (protocolo lab-script-v1)
+    M-->>G: Eventos linea/fin por la cola de UI
+    G->>E: Muestra salida en la consola en tiempo real
+    E->>G: Presiona Defensa
+    G->>M: Ejecuta subproceso de defensa ({defensa}.py)
+    M-->>G: Limpieza y restauración completada
+    G->>E: Actualiza consola y progreso de campaña

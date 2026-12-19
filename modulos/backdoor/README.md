@@ -65,25 +65,7 @@ El flujo tipico de una backdoor con C2 se describe en los siguientes pasos:
 
 6. **Movilidad lateral**: El atacante usa el sistema comprometido para llegar a otros sistemas en la red.
 
-```mermaid
-graph LR
-    subgraph "Sistema Victima"
-        B[Implant/Backdoor] --> RC[Reverse Shell]
-        B --> EX[Exfiltracion]
-        B --> DL[Descarga de payload]
-    end
-    subgraph "Servidor C2"
-        S[C2 Server] --> CM[Comandos]
-        S --> LOG[Registro de sesiones]
-    end
-
-    B -- "HTTPS (heartbeat)" --> S
-    S -- "Respuestas cifradas" --> B
-    S -- "Carga util" --> DL
-
-    style B fill:#f66,stroke:#333
-    style S fill:#66f,stroke:#333
-```
+![Diagrama de amenaza y defensa de backdoor](img/diagrama.jpg)
 
 ### Estrategia de evasion
 

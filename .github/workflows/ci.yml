@@ -26,8 +26,18 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
+      - name: Instalar xvfb (tests Tk en Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+
       - name: Tests (unittest)
-        run: python -m unittest discover tests -v
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a python -m unittest discover tests -v
+          else
+            python -m unittest discover tests -v
+          fi
+        shell: bash
 
       - name: Verificar lab_setup (genera + limpia)
         run: |
@@ -44,17 +54,14 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Instalar ruff + flet (el auditor lo necesita)
+      - name: Instalar ruff
         run: pip install ruff -r requirements.txt
 
       - name: "Ruff check (gate fase 1: sintaxis + nombres no definidos)"
-        run: ruff check app core modulos/common gui_flet scripts tests flet_main.py
-
-      - name: Auditoría API Flet
-        run: python scripts/auditar_flet.py
+        run: ruff check app core modulos/common scripts tests
 
   docs:
-    name: docs (sync + astro build)
+    name: docs (sync catálogo + diagramas)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,23 +70,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Validar sincronía config ↔ README
+      - name: Validar sincronía catálogo ↔ disco
         run: python scripts/generar_indice.py --check
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
-
-      - name: Instalar web/
-        working-directory: web
-        run: pnpm install --frozen-lockfile
-
-      - name: Build Astro (regenera docs vía prebuild)
-        working-directory: web
-        run: pnpm build
+      - name: Validar diagramas JPG (sin mermaid en READMEs)
+        run: python scripts/generar_diagramas.py --check

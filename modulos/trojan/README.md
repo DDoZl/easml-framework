@@ -62,26 +62,7 @@ El flujo tipico de un ataque con troyano se describe en los siguientes pasos:
    - Establece conexion C2 con el servidor del atacante
    - Comienza a robar datos o descargar modulos adicionales
 
-```mermaid
-sequenceDiagram
-    participant A as Atacante
-    participant E as Email/Web
-    participant V as Victima
-    participant M as Malware
-    participant C as Servidor C2
-
-    A->>E: Prepara troyano disfrazado
-    A->>E: Envia email con adjunto
-    E->>V: Email llega a victima
-    V->>V: Ve "factura pendiente"
-    V->>M: Ejecuta el archivo
-    M->>V: Muestra factura falsa
-    Note over M: En segundo plano...
-    M->>C: Establece conexion C2
-    C->>M: Descarga modulos adicionales
-    M->>C: Exfiltra credenciales
-    A->>C: Accede a datos robados
-```
+![Diagrama de amenaza y defensa de trojan](img/diagrama.jpg)
 
 ## 🔺 3. Alineacion con la Triada CIA
 
