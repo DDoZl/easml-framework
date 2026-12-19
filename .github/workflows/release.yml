@@ -28,10 +28,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # En Linux NO se usa setup-python: su CPython prebuilt trae AVX
+      # (x86-64-v3) y el binario muere con SIGILL en CPUs sin AVX
+      # (p. ej. Celeron N4100). El python3 del sistema (Ubuntu) es
+      # baseline x86-64: portable a cualquier CPU moderna.
       - uses: actions/setup-python@v5
+        if: runner.os != 'Linux'
         with:
           python-version: "3.11"
           cache: pip
+
+      - name: Python del sistema baseline (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-tk python3-full
+          python3 -m venv .venv-build
+          echo "${{ github.workspace }}/.venv-build/bin" >> "$GITHUB_PATH"
+          python3 --version
 
       - name: Instalar PyInstaller
         run: pip install -r requirements.txt pyinstaller
@@ -41,6 +55,9 @@ jobs:
           VER="${GITHUB_REF_NAME#v}"
           VER="${VER%%-*}"
           python scripts/build.py "$VER"
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            ./dist/EASML/EASML --help >/dev/null && echo "[OK] smoke --help"
+          fi
         shell: bash
 
       - name: Arena pre-creada + zip (Windows)
