@@ -1,0 +1,12 @@
+.git
+dist
+build
+__pycache__
+*.py[cod]
+.venv*
+directorio_pruebas
+lab_data/logs
+lab_data/output
+lab_data/temp
+lab_data/progreso.json
+.tmp-*

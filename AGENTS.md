@@ -20,6 +20,8 @@ python scripts/generar_indice.py --check-links   # refs HTTP vivas (manual, con 
 python scripts/generar_diagramas.py --check      # sin mermaid en READMEs, JPG+fuente presentes
 python scripts/build.py [version]      # PyInstaller local; canónico: tag v* → release.yml
 bandit -r app core modulos/common scripts tests -ll   # CI security; la simulación se excluye a propósito
+docker build -t easml-dev .                            # imagen dev reproducible (Debian baseline)
+docker run --rm easml-dev xvfb-run -a python -m unittest discover tests
 ```
 
 QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check …` →
@@ -97,6 +99,10 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
   lenguajes (solo datos/procesos/JSON).
 - Requisitos: **Python 3.10+ sin dependencias de runtime** (Tk = stdlib; en
   Linux el paquete `tk` del sistema). Empaquetar: `scripts/build.py`.
+- **Build Linux baseline:** los runners nuevos compilan con AVX y el binario
+  muere con SIGILL en CPUs sin AVX (N4100); por eso CI usa ubuntu-22.04 y
+  existe la imagen dev (`Dockerfile`, Debian bookworm) para builds/tests
+  reproducibles desde cualquier host.
 
 ## Assets
 

@@ -84,6 +84,18 @@ Binarios por release en
 (`EASML-windows.zip`, `easml-linux.tar.gz`, `easml-macos.zip`).
 Ver [la página Descargas de la wiki](https://github.com/DDoZl/easml-framework/wiki/Descargas).
 
+## Imagen Docker para devs
+
+Build y tests reproducibles sin depender del host (baseline x86-64, apto
+para CPUs sin AVX como el Celeron N4100):
+
+```bash
+docker build -t easml-dev .
+docker run --rm easml-dev xvfb-run -a python -m unittest discover tests
+docker run --rm -v "$PWD/dist:/app/dist" easml-dev python scripts/build.py
+docker run --rm -e DISPLAY=$DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix easml-dev  # GUI X11/XWayland
+```
+
 ## Licencia
 
 MIT — Uso exclusivamente educativo y académico.
