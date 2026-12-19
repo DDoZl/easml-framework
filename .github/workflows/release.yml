@@ -19,7 +19,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          # ubuntu-22.04 a propósito: su python3 del sistema es baseline
+          # x86-64 (SSE2); los runners nuevos compilan con AVX (v3) y el
+          # binario muere con SIGILL en CPUs sin AVX (Celeron N4100).
+          - os: ubuntu-22.04
             artefacto: easml-linux.tar.gz
           - os: windows-latest
             artefacto: EASML-windows.zip
