@@ -30,7 +30,8 @@ como pre-release (sufijo `B` en el tag).
   enlazando a los README de módulos sin duplicarlos
 - `generar_indice.py` deja de generar la wiki: ahora solo valida el catálogo
 - workflows con mínimo privilegio (`contents: read`; `write` solo en el job
-  que publica el release) y CodeQL explícito solo `python`+`actions`
+  que publica el release); CodeQL queda en el default setup reducido a
+  `python`+`actions` (sin leg `javascript-typescript`)
 
 ### Removed
 - `web/` (Astro/Vercel; proyecto eliminado también en Vercel), `gui_flet/`,
