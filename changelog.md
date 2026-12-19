@@ -25,7 +25,12 @@ con versionado de 4 números (`Mayor.Menor.Parche.Build`, calza con
   alias/era/salón); `MODULOS`/`NOMBRES_DEFENSA` intactos por compat
 - header muestra alias + mundo/era/salón (adiós números CIS en UI)
 
-## [Unreleased]
+## [1.0.0B]
+
+Nueva fase **B**: reinicio del versionado tras la fase A (`v5.0.0`). Se
+borran todos los tags/releases anteriores (divergencias entre ambos) y esta
+versión queda como única referencia. Aún no terminada: se publica como
+pre-release.
 
 ### Added
 - contratos neutros `contracts/v1/` (schemas catálogo/progreso/eventos,

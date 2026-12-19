@@ -99,4 +99,4 @@ jobs:
         with:
           files: binarios/**
           generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}
+          prerelease: ${{ contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') || endsWith(github.ref_name, 'B') }}
