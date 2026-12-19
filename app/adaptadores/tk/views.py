@@ -382,5 +382,5 @@ def vista_portada(parent, servicio: ServicioLaboratorio, siguiente: str,
           bg=T.ACCENT, side="top")
     boton(parent, "CÓMO JUGAR", on_como, fg=T.MORADO, side="top")
     tk.Frame(parent, bg=T.BG).pack(expand=True)
-    etiqueta(parent, "v1.0.0.0-alpha — alpha cerrada, todo puede romperse",
+    etiqueta(parent, "v5.0.0 — laboratorio-juego educativo de ciberseguridad",
              fg=T.TEXTO_DIM, size=11, bg=T.BG, anchor="center").pack()

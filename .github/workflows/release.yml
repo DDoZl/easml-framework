@@ -46,7 +46,7 @@ jobs:
       - name: Arena pre-creada + zip (Windows)
         if: runner.os == 'Windows'
         run: |
-          copy LEEME-alpha.txt dist/
+          copy README.md dist/
           $env:EASML_HOME = "$pwd/dist"
           python core/lab_setup.py
           python core/lab_setup.py --status
@@ -58,7 +58,7 @@ jobs:
       - name: Empaquetar artefacto (Linux)
         if: runner.os == 'Linux'
         run: |
-          cp LEEME-alpha.txt dist/ 2>/dev/null || true
+          cp README.md dist/
           tar -czf "${{ matrix.artefacto }}" -C dist .
           sha256sum "${{ matrix.artefacto }}" > "${{ matrix.artefacto }}.sha256"
         shell: bash
@@ -66,7 +66,7 @@ jobs:
       - name: Empaquetar artefacto (macOS)
         if: runner.os == 'macOS'
         run: |
-          cp LEEME-alpha.txt dist/ 2>/dev/null || true
+          cp README.md dist/
           ditto -c -k dist "${{ matrix.artefacto }}"
           shasum -a 256 "${{ matrix.artefacto }}" > "${{ matrix.artefacto }}.sha256"
         shell: bash
