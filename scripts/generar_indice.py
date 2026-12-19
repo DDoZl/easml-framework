@@ -2,7 +2,7 @@
 """Valida la sincronía del catálogo con el disco (sin generar artefactos).
 
 Nombre histórico: antes generaba la wiki Astro en `web/`; la documentación
-ahora vive versionada en `wiki/` + `modulos/*/README.md`, así que este
+ahora vive en la GitHub Wiki + `modulos/*/README.md`, así que este
 script solo verifica consistencia (es lo que corre la CI):
 
 - `data/catalogo.json` carga y valida (contrato v1).

@@ -5,7 +5,7 @@ auditoría o ítem de checklist, no está probado**. Este archivo se actualiza
 antes de dar por cerrado cada PR, no después.
 
 Alcance: GUI Tkinter (`app/adaptadores/tk/`, `python -m app`), CLI de laboratorio
-(`core/lab_setup.py`, scripts de módulo), empaquetado PyInstaller y wiki (`wiki/`).
+(`core/lab_setup.py`, scripts de módulo), empaquetado PyInstaller y wiki ([GitHub Wiki](https://github.com/DDoZl/easml-framework/wiki)).
 
 ## Requisitos funcionales
 

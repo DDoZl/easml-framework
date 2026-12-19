@@ -74,7 +74,7 @@ Cada script cumple el protocolo `lab-script-v1` (`contracts/v1/protocolo-scripts
 3. Por módulo: Simular → observar la consola → Defensa → Guía teórica.
 4. Al finalizar: `python core/lab_setup.py --clean`.
 
-La documentación extendida vive en [`wiki/`](wiki/index.md) y los requisitos
+La documentación extendida vive en [GitHub Wiki](https://github.com/DDoZl/easml-framework/wiki) y los requisitos
 funcionales/trazabilidad en [`docs/REQUISITOS.md`](docs/REQUISITOS.md).
 
 ## Descargas sin instalar Python
@@ -82,7 +82,7 @@ funcionales/trazabilidad en [`docs/REQUISITOS.md`](docs/REQUISITOS.md).
 Binarios por release en
 [GitHub Releases](https://github.com/DDoZl/easml-framework/releases)
 (`EASML-windows.zip`, `easml-linux.tar.gz`, `easml-macos.zip`).
-Ver [`wiki/descargas.md`](wiki/descargas.md).
+Ver [la página Descargas de la wiki](https://github.com/DDoZl/easml-framework/wiki/Descargas).
 
 ## Licencia
 

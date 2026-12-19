@@ -2,7 +2,7 @@
 
 Laboratorio educativo de malware: 14 módulos independientes (simulación +
 defensa + README) en Python, GUI **Tkinter** (solo stdlib) lanzada con
-`python -m app`, wiki Markdown en `wiki/`. Repo políglota a futuro: Python es
+`python -m app`, la documentación vive en la [GitHub Wiki](https://github.com/DDoZl/easml-framework/wiki). Repo políglota a futuro: Python es
 la incubadora de funcionalidades nuevas; TS/Rust/etc. entran por los puertos
 de `contracts/v1/` solo con motivo (UI, memoria/seguridad, rendimiento).
 
@@ -78,15 +78,16 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
 - **Diagramas:** nada de bloques ` ```mermaid ` en READMEs. Fuente `.mmd` +
   JPG versionados junto al doc; regenerar con
   `python scripts/generar_diagramas.py` (requiere `mmdc` + Pillow, manual).
-- **Wiki:** `wiki/*.md` versionada y enlazando a `modulos/*/README.md`
-  (no duplicar); requisitos/trazabilidad en `docs/REQUISITOS.md`.
+- **Wiki:** vive en la GitHub Wiki (`easml-framework.wiki`), no en este repo;
+  enlaza a `modulos/*/README.md` con URLs blob absolutas (no duplicar);
+  requisitos/trazabilidad en `docs/REQUISITOS.md`.
 
 ## Convenciones
 
 - Código y documentación en **español**. Commits convencionales (`feat:`,
   `fix:`, …) en español.
 - Módulo nuevo = carpeta + 3 archivos + entrada en `data/catalogo.json`;
-  seguir `wiki/nuevo-modulo.md`. Sin dependencias entre módulos.
+  seguir [Nuevo-Modulo](https://github.com/DDoZl/easml-framework/wiki/Nuevo-Modulo) en la GitHub Wiki. Sin dependencias entre módulos.
 - Trabajo solo, **trunk-based en `main`**: sin ramas develop/feature.
   Verificar la suite antes de commit/tag. Tag anotado `v*` dispara
   `release.yml` (pre-release si lleva `-alpha`/`-beta`).
