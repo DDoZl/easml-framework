@@ -54,6 +54,18 @@ class LabDisco:
                 sanos += 1
         return sanos, total
 
+    def medir_artefactos(self) -> int:
+        """Cantidad de archivos en la arena que no son samples (artefactos del bicho)."""
+        from core.lab_setup import GENERATOR_MAP
+
+        rutas = resolve_lab_paths()
+        if not os.path.isdir(rutas["lab_dir"]):
+            return 0
+        nombres_samples = set(GENERATOR_MAP)
+        return sum(1 for f in os.listdir(rutas["lab_dir"])
+                   if os.path.isfile(os.path.join(rutas["lab_dir"], f))
+                   and f not in nombres_samples)
+
     def estado_arena(self) -> tuple[int, int]:
         rutas = resolve_lab_paths()
         dir_lab, dir_logs = rutas["lab_dir"], rutas["logs_dir"]

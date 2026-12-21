@@ -160,11 +160,15 @@ class TestWidgetsTk(unittest.TestCase):
         try:
             app._entrar()
             app.mostrar_tutorial()
-            app.mostrar_dashboard()
+            app.mostrar_menu()
+            app.mostrar_minijuegos()
             app.mostrar_modulo(app.idx_por_slug["trojan"])
             textos = [w.cget("text") for w in _recorrer(app)
                       if w.winfo_class() == "Button"]
             self.assertTrue(any("ZEUS" in str(t) for t in textos))
+            self.assertIn("MENÚ", textos)
+            self.assertIn("PORTADA", textos)
+            self.assertNotIn("PANEL", textos)
             # Guía nativa: índice de secciones + Text
             app.acc_guia()
             self.assertTrue(any(w.winfo_class() == "Listbox" for w in _recorrer(app)))
@@ -368,75 +372,84 @@ class TestWidgetsTk(unittest.TestCase):
         finally:
             app.destroy()
 
-    def test_fase_drawer_y_sidebar(self):
+    def test_consola_wrap_y_limite(self):
         from app.adaptadores.tk.main import LaboratorioGUI
 
         app = LaboratorioGUI()
-        escenas_orig = list(app.prog.escenas.get("trojan", []))
+        try:
+            # Las líneas largas se envolven en lugar de desbordar.
+            self.assertEqual(app.consola.cget("wrap"), "word")
+            app.log("x" * 500)
+            self.assertIn("x" * 60, app.consola.get("1.0", "end"))
+            # El historial se acota a MAX_LINEAS_CONSOLA líneas.
+            maxima = LaboratorioGUI.MAX_LINEAS_CONSOLA
+            for i in range(maxima + 5):
+                app.log(f"linea {i}")
+            texto = app.consola.get("1.0", "end")
+            lineas = [l for l in texto.split("\n") if l.strip()]
+            self.assertLessEqual(len(lineas), maxima)
+            self.assertIn(f"linea {maxima + 4}", lineas[-1:])
+        finally:
+            app.destroy()
+
+    def test_barra_modulo_guia_y_sidebar(self):
+        from app.adaptadores.tk.main import LaboratorioGUI
+
+        app = LaboratorioGUI()
         try:
             app.update()
             app._entrar()
             app.mostrar_modulo(app.idx_por_slug["trojan"])
-            app.prog.escenas["trojan"] = []
-            app._pintar_fase()
-            self.assertEqual(app._btn_fase["setup"].cget("text"), "SETUP")
-            self.assertIn("ACCIONES 0", app._lbl_estado_fase.cget("text"))
-            app.prog.marcar_escena("trojan", "setup")
-            app._pintar_fase()
-            self.assertTrue(app._btn_fase["setup"].cget("text").startswith("✓"))
-            # Simetría sin solapes incluso a 960px: fases en cuartos
-            # iguales, acciones en tercios iguales, estado sin recorte.
+            # Barra del módulo: solo LUCHAR y GUÍA (sin el flujo legacy).
+            self.assertEqual(set(app._btn_accion), {"luchar", "guia"})
+            self.assertEqual(app._btn_accion["luchar"].cget("text"), "LUCHAR")
+            self.assertEqual(app._btn_accion["guia"].cget("text"), "GUÍA")
+            # Simetría a 960px: ambos botones miden lo mismo.
             import time as _time
 
             app.geometry("960x600")
-            anchos_fase = anchos_acc = []
             for _ in range(40):  # esperar a que el WM asiente el resize
                 app.update()
                 _time.sleep(0.05)
-                anchos_fase = [app._btn_fase[n].winfo_width()
-                               for n in ("setup", "simular", "defensa", "clean")]
-                anchos_acc = [app._btn_fase[n].winfo_width()
-                              for n in ("luchar", "juego", "guia")]
-                if (max(anchos_fase) - min(anchos_fase) <= 1
-                        and max(anchos_acc) - min(anchos_acc) <= 1
-                        and max(anchos_fase + anchos_acc)
-                        - min(anchos_fase + anchos_acc) <= 1
-                        and app._lbl_estado_fase.winfo_width()
-                        == app._lbl_estado_fase.winfo_reqwidth()):
+                anchos = [app._btn_accion[n].winfo_width()
+                          for n in ("luchar", "guia")]
+                if max(anchos) - min(anchos) <= 1 and min(anchos) > 100:
                     break
-            self.assertLessEqual(max(anchos_fase) - min(anchos_fase), 1, anchos_fase)
-            self.assertLessEqual(max(anchos_acc) - min(anchos_acc), 1, anchos_acc)
-            anchos_todos = anchos_fase + anchos_acc
-            self.assertLessEqual(max(anchos_todos) - min(anchos_todos), 1, anchos_todos)
-            self.assertEqual(app._lbl_estado_fase.winfo_width(),
-                             app._lbl_estado_fase.winfo_reqwidth())
-            # Clean tardío (simular sin defensa) deja residuos y multa CIS.
-            app.prog.escenas["trojan"] = ["simular"]
-            lineas, multa = app._residuos_clean("trojan")
-            self.assertGreater(multa, 0)
-            self.assertTrue(any("IOCs" in l for l in lineas))
-            app.prog.escenas["trojan"] = ["simular", "defensa"]
-            self.assertEqual(app._residuos_clean("trojan")[1], 0)
-            # Guía como drawer lateral: no reemplaza la vista del módulo.
+            self.assertLessEqual(max(anchos) - min(anchos), 1, anchos)
+            # GUÍA: vista completa (reemplaza el contenido), con VOLVER.
             app.acc_guia()
             app.update()
-            self.assertTrue(app._guia_abierta)
+            self.assertEqual(app.vista, "guia")
+            self.assertTrue(any(w.winfo_class() == "Listbox" for w in _recorrer(app)))
+            textos = [str(w.cget("text")) for w in _recorrer(app)
+                      if w.winfo_class() == "Button"]
+            self.assertIn("VOLVER", textos)
+            # Segundo toque en GUÍA vuelve al módulo.
+            app.acc_guia()
+            app.update()
             self.assertEqual(app.vista, "modulo")
-            self.assertTrue(app._drawer_guia.winfo_ismapped())
-            self.assertGreaterEqual(app._drawer_guia.winfo_width(), 400)
-            app.acc_guia()
+            # MINIJUEGOS vive en la vista MENÚ, no en el sidebar.
+            app.mostrar_menu()
             app.update()
-            self.assertFalse(app._guia_abierta)
-            # Sidebar acordeón: un solo mundo abierto, filas de ese mundo.
-            otro = next(m for m in app.mundos if m != app._mundo_abierto)
-            app._alternar_mundo(otro)
+            textos_menu = [str(w.cget("text")) for w in _recorrer(app)
+                           if w.winfo_class() == "Button"]
+            self.assertIn("MINIJUEGOS", textos_menu)
+            app.mostrar_minijuegos()
             app.update()
-            self.assertEqual(set(app._filas_sidebar), set(app.mundos[otro]))
+            self.assertEqual(app.vista, "minijuegos")
+            botones_jugar = [w for w in _recorrer(app)
+                             if w.winfo_class() == "Button"
+                             and str(w.cget("text")) == "JUGAR"]
+            self.assertGreaterEqual(len(botones_jugar), 14)
+            # Sidebar mínimo: jefe activo y sin PANEL ni acordeón de módulos.
             texto_jefe = app._lbl_jefe_activo.cget("text")
             self.assertTrue(texto_jefe.startswith("JEFE ACTIVO · ")
                             or texto_jefe == "PANTEÓN COMPLETO", texto_jefe)
+            textos_sidebar = [str(w.cget("text")) for w in _recorrer(app._sidebar)
+                              if w.winfo_class() == "Button"]
+            self.assertNotIn("PANEL", textos_sidebar)
+            self.assertNotIn("MINIJUEGOS", textos_sidebar)
         finally:
-            app.prog.escenas["trojan"] = escenas_orig
             app.destroy()
 
     def test_ajustes_modal_unico_sin_dlc(self):
@@ -448,13 +461,6 @@ class TestWidgetsTk(unittest.TestCase):
             app._entrar()
             app.mostrar_modulo(app.idx_por_slug["trojan"])
             app.update()
-            # Sin DLC: un módulo no-core se ve con nombre real y habilitado.
-            app._mundo_abierto = "Disponibilidad"
-            app._construir_lista()
-            app.update()
-            fila = app._filas_sidebar["logic_bomb"]
-            self.assertIn("CHERNOBYL", fila.cget("text"))
-            self.assertEqual(fila.cget("state"), "normal")
             # OPCIONES (sidebar) abre el modal único (sin cambiar de vista),
             # aterrizando en la página Laboratorio.
             self.assertTrue(any(w.cget("text") == "OPCIONES"

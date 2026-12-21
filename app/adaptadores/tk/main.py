@@ -13,6 +13,7 @@ import threading
 import tkinter as tk
 
 from app.adaptadores.fabrica import crear_servicio
+from app.adaptadores.sonido import ReproductorSonido
 from app.adaptadores.tk import theme as T
 from app.adaptadores.tk import views as V
 from app.adaptadores.tk.fondo import EasmlBgCanvas
@@ -60,16 +61,11 @@ class LaboratorioGUI(tk.Tk):
 
         self.servicio = servicio or crear_servicio()
         self.catalogo = self.servicio.catalogo
-        self.vista = "dashboard"
+        self.vista = "menu"
         self.modulo_idx: int | None = None
         self.mapa_mundo: str | None = None
         self.combate: Combate | None = None
         self.ejecutando = False
-        self._guia_abierta = False
-        self._acciones = 0
-        self._clean_ok_slug: str | None = None
-        self._mundo_abierto: str | None = None
-        self._pendiente_escena: tuple[str, str] | None = None
         self.prog = self.servicio.repo.cargar()
         # Ajustes persistidos se aplican antes de construir/pintar la portada.
         T.fijar_escala(self.prog.ui_scale)
@@ -81,7 +77,7 @@ class LaboratorioGUI(tk.Tk):
         self.idx_por_slug = {m.slug: i for i, m in enumerate(self.catalogo.modulos)}
         self._cola: queue.Queue = queue.Queue()
         self._fotos = _FotoCache()
-        self._filas_sidebar: dict[str, tk.Button] = {}
+        self.reproductor_sonido = ReproductorSonido()
         self._botones_portada: list[tk.Button] = []
         self._foco_botones: list[tk.Button] = []
         self._foco_activo: int = 0
@@ -102,6 +98,11 @@ class LaboratorioGUI(tk.Tk):
             except tk.TclError:
                 pass
         self.after(50, self._drenar_cola)
+        self.bind("<Destroy>", self._al_destruir)
+
+    def _al_destruir(self, evento=None) -> None:
+        if getattr(evento, "widget", None) is self:
+            self.reproductor_sonido.cerrar()
 
     # ── Construcción ───────────────────────────────────────────────────
     def _construir(self):
@@ -124,18 +125,12 @@ class LaboratorioGUI(tk.Tk):
         header.pack(fill="x")
         self._lbl_icono_cia = tk.Label(header, bg=T.BG_PANEL)
         self._lbl_icono_cia.pack(side="left", padx=(0, 8))
-        self._lbl_nombre = tk.Label(header, text="PANEL", font=T.fuente(16, True),
+        self._lbl_nombre = tk.Label(header, text="MENÚ", font=T.fuente(16, True),
                                     fg=T.ACCENT, bg=T.BG_PANEL, anchor="w")
         self._lbl_nombre.pack(side="left", expand=True, fill="x")
         self._lbl_cis = tk.Label(header, text="", font=T.fuente(12),
                                  fg=T.TEXTO_DIM, bg=T.BG_PANEL, anchor="e")
         self._lbl_cis.pack(side="left")
-
-        # Drawer lateral de la Guía (se packea a la derecha al abrirse).
-        self._drawer_guia = tk.Frame(derecha, bg=T.BG_CARD, width=T.escalar(520),
-                                     highlightthickness=1,
-                                     highlightbackground=T.BORDE)
-        self._drawer_guia.pack_propagate(False)
 
         # Contenido con scroll vertical propio
         contenido_wrap = tk.Frame(derecha, bg=T.BG)
@@ -157,51 +152,32 @@ class LaboratorioGUI(tk.Tk):
                           lambda e: self._canvas.itemconfig(
                               1, width=e.width))
 
-        # Barra de fase activa + acciones especiales (Luchar/Juego/Guía drawer).
-        fase_wrap = tk.Frame(derecha, bg=T.BG_PANEL, highlightthickness=1,
-                             highlightbackground=T.BORDE,
-                             padx=T.escalar(6), pady=T.escalar(4))
-        fase_wrap.pack(fill="x", padx=8, pady=(2, 4))
-        self._btn_fase: dict[str, tk.Button] = {}
-        self._color_fase = {"setup": T.AMARILLO, "simular": T.ROJO,
-                            "defensa": T.AZUL, "clean": T.VERDE}
-        # Grilla de 4 columnas compartida: los 7 botones miden lo mismo
-        # (ancho de columna) y el estado va en su propia fila a la
-        # derecha, con el mismo margen del bloque en todos los bordes.
-        for col in range(4):
-            fase_wrap.grid_columnconfigure(col, weight=1)
-        for col, (nombre, handler) in enumerate([
-            ("setup", self.acc_setup), ("simular", self.acc_simular),
-            ("defensa", self.acc_defensa), ("clean", self.acc_clean),
-        ]):
-            b = tk.Button(fase_wrap, text=nombre.upper(), width=9,
-                          font=T.fuente(12, True),
-                          fg=T.TEXTO_DIM, bg=T.BG_PANEL, relief="flat",
-                          cursor="hand2", padx=T.escalar(10), pady=T.escalar(3),
-                          highlightthickness=1, highlightbackground=T.BORDE,
-                          command=handler)
-            b.grid(row=0, column=col, sticky="ew", padx=2, pady=1)
-            self._btn_fase[nombre] = b
+        # Acciones del módulo: LUCHAR (combate) y GUÍA (vista completa).
+        # El flujo legacy Setup/Simular/Defensa/Clean ya no se expone: los
+        # scripts siguen como motor interno del combate (ver acc_luchar).
+        acciones_wrap = tk.Frame(derecha, bg=T.BG_PANEL, highlightthickness=1,
+                                 highlightbackground=T.BORDE,
+                                 padx=T.escalar(6), pady=T.escalar(4))
+        acciones_wrap.pack(fill="x", padx=8, pady=(2, 4))
+        self._btn_accion: dict[str, tk.Button] = {}
+        # Historial de consola acotado: para no acumular sin límite las
+        # líneas de varios scripts que corren seguidos.
+        self._n_lineas: int = 0
+        for col in range(2):
+            acciones_wrap.grid_columnconfigure(col, weight=1)
         for col, (nombre, texto, color, handler) in enumerate([
             ("luchar", "LUCHAR", T.ROJO, self.acc_luchar),
-            ("juego", "JUEGO", T.NARANJA, self.acc_juego),
             ("guia", "GUÍA", T.MORADO, self.acc_guia),
         ]):
-            b = tk.Button(fase_wrap, text=texto, width=9,
+            b = tk.Button(acciones_wrap, text=texto, width=9,
                           font=T.fuente(12, True),
                           fg=color, bg=T.BG_PANEL, activebackground=T.BG_HOVER,
                           relief="flat", cursor="hand2",
                           padx=T.escalar(10), pady=T.escalar(3),
                           highlightthickness=1, highlightbackground=T.BORDE,
                           command=handler)
-            b.grid(row=1, column=col, sticky="ew", padx=2, pady=1)
-            self._btn_fase[nombre] = b
-        self._lbl_estado_fase = tk.Label(
-            fase_wrap, text="", font=T.fuente(11), fg=T.TEXTO_DIM,
-            bg=T.BG_PANEL, anchor="e")
-        self._lbl_estado_fase.grid(row=2, column=0, columnspan=4,
-                                   sticky="e", padx=2, pady=(2, 0))
-        self._pintar_fase()
+            b.grid(row=0, column=col, sticky="ew", padx=2, pady=1)
+            self._btn_accion[nombre] = b
 
         consola_cab = tk.Frame(derecha, bg=T.BG)
         consola_cab.pack(fill="x", padx=8)
@@ -215,7 +191,8 @@ class LaboratorioGUI(tk.Tk):
         caja.pack(fill="x", padx=8, pady=(2, 8))
         scroll_log = CyberScrollbar(caja)
         scroll_log.pack(side="right", fill="y")
-        self.consola = tk.Text(caja, height=5, bg=T.BG_CONSOLA, fg=T.TEXTO_CONSOLA,
+        self.consola = tk.Text(caja, height=5, wrap="word", bg=T.BG_CONSOLA,
+                               fg=T.TEXTO_CONSOLA,
                                font=T.fuente(11), insertbackground=T.TEXTO,
                                selectbackground=T.BG_HOVER, padx=6, pady=4,
                                state="normal", yscrollcommand=scroll_log.set)
@@ -225,55 +202,34 @@ class LaboratorioGUI(tk.Tk):
         scroll_log.fijar_comando(self.consola.yview)
         scroll_log.vincular_objetivo(self.consola)
 
-    def _pintar_fase(self) -> None:
-        """Pinta la barra de fases según escenas del módulo activo."""
-        botones = getattr(self, "_btn_fase", None)
-        if not botones:
+    def _pintar_luchar(self) -> None:
+        """Marca LUCHAR ✓ si el módulo activo ya fue vencido (quiz aprobado)."""
+        botones = getattr(self, "_btn_accion", None)
+        if not botones or "luchar" not in botones:
             return
         slug = (self.slug_por_idx[self.modulo_idx]
                 if self.modulo_idx is not None else None)
-        esc = set(self.prog.escenas.get(slug, [])) if slug else set()
-        secuencia = ["setup", "simular", "defensa"]
-        activa = next((n for n in secuencia if n not in esc), None)
-        for nombre in secuencia:
-            b = botones[nombre]
-            if nombre in esc:
-                b.config(text=f"✓ {nombre.upper()}", bg=T.VERDE,
-                         fg=T.TEXTO_SOBRE_NEON, highlightbackground=T.VERDE)
-            elif nombre == activa:
-                b.config(text=nombre.upper(), bg=T.BG_HOVER, fg=T.TEXTO,
-                         highlightbackground=self._color_fase[nombre])
-            else:
-                b.config(text=nombre.upper(), bg=T.BG_PANEL, fg=T.TEXTO_DIM,
-                         highlightbackground=T.BORDE)
-        b_clean = botones["clean"]
-        if slug and self._clean_ok_slug == slug:
-            b_clean.config(text="✓ CLEAN", bg=T.VERDE, fg=T.TEXTO_SOBRE_NEON,
-                           highlightbackground=T.VERDE)
-        else:
-            b_clean.config(text="CLEAN", bg=T.BG_PANEL, fg=T.VERDE,
-                           highlightbackground=T.BORDE)
         ganado = bool(slug and self.prog.minijefe.get(slug, {}).get("ok"))
         botones["luchar"].config(text="LUCHAR ✓" if ganado else "LUCHAR",
                                   bg=T.ROJO, fg=T.TEXTO_SOBRE_NEON,
                                   highlightbackground=T.TEXTO if ganado else T.ROJO)
-        botones["guia"].config(bg=T.BG_HOVER if self._guia_abierta else T.BG_PANEL,
-                                fg=T.TEXTO if self._guia_abierta else T.MORADO)
-        if slug is None:
-            self._lbl_estado_fase.config(text="SIN MÓDULO SELECCIONADO", fg=T.TEXTO_DIM)
+
+    def _refrescar_jefe_activo(self) -> None:
+        """Único indicador de jefe activo: primer mundo sin completar."""
+        if not hasattr(self, "_lbl_jefe_activo"):
             return
-        m = self.catalogo.por_slug(slug)
-        if "simular" in esc and "defensa" not in esc:
-            riesgo = ["", "BAJO", "MEDIO", "ALTO"][m.dificultad]
-        elif "defensa" in esc:
-            riesgo = "BAJO"
+        activo = next(
+            (m for m, ss in self.mundos.items()
+             if not all(self.prog.minijefe.get(s, {}).get("ok") for s in ss)),
+            None)
+        if activo is None:
+            self._lbl_jefe_activo.config(text="PANTEÓN COMPLETO", fg=T.VERDE)
         else:
-            riesgo = "—"
-        texto = f"RIESGO {riesgo} · ACCIONES {self._acciones}"
-        if self.prog.penalizacion:
-            texto += f" · PENALIZACIÓN -{self.prog.penalizacion}"
-        self._lbl_estado_fase.config(
-            text=texto, fg=T.ROJO if riesgo == "ALTO" else T.TEXTO_DIM)
+            ss = self.mundos[activo]
+            pct = round(sum(1 for s in ss
+                            if self.prog.minijefe.get(s, {}).get("ok")) / len(ss) * 100)
+            self._lbl_jefe_activo.config(
+                text=f"JEFE ACTIVO · {activo.upper()} {pct}%", fg=T.ROJO)
 
     def _construir_sidebar(self):
         def btn(texto, color, handler):
@@ -282,16 +238,8 @@ class LaboratorioGUI(tk.Tk):
                              relief="flat", anchor="w", padx=10, pady=5,
                              cursor="hand2", command=handler)
 
-        btn("PANEL", T.CYAN, self.mostrar_dashboard).pack(fill="x", padx=8, pady=(8, 2))
+        btn("MENÚ", T.CYAN, self.mostrar_menu).pack(fill="x", padx=8, pady=(8, 2))
         btn("JUGAR", T.VERDE, self._ir_siguiente).pack(fill="x", padx=8, pady=2)
-        tk.Label(self._sidebar, text="HISTORIAS", fg=T.TEXTO_DIM,
-                 font=T.fuente(11), bg=T.BG_PANEL, anchor="w",
-                 ).pack(fill="x", padx=10, pady=(8, 2))
-        contenedor = tk.Frame(self._sidebar, bg=T.BG_PANEL)
-        contenedor.pack(fill="both", expand=True, padx=4)
-        # Acordeón de mundos sin scroll interno: nunca recorta tarjetas.
-        self._lista_inner = tk.Frame(contenedor, bg=T.BG_PANEL)
-        self._lista_inner.pack(fill="both", expand=True)
         tk.Frame(self._sidebar, bg=T.BORDE, height=1).pack(
             fill="x", padx=8, pady=(6, 4))
         self._lbl_jefe_activo = tk.Label(
@@ -303,85 +251,29 @@ class LaboratorioGUI(tk.Tk):
         btn("CÓMO JUGAR", T.MORADO, self.mostrar_tutorial).pack(fill="x", padx=8, pady=2)
         tk.Frame(self._sidebar, bg=T.BORDE, height=1).pack(
             fill="x", padx=8, pady=(6, 2))
-        btn("MENÚ", T.TEXTO_DIM, self.mostrar_portada).pack(fill="x", padx=8, pady=(2, 8))
-        self._construir_lista()
-
-    def _alternar_mundo(self, mundo: str) -> None:
-        self._mundo_abierto = "" if self._mundo_abierto == mundo else mundo
-        self._construir_lista()
-
-    def _construir_lista(self):
-        V.limpiar(self._lista_inner)
-        self._filas_sidebar.clear()
-        if self._mundo_abierto is None:
-            ref = (self.slug_por_idx[self.modulo_idx] if self.modulo_idx is not None
-                   else self.prog.siguiente_capitulo(self.campana))
-            self._mundo_abierto = next(
-                (m for m, ss in self.mundos.items() if ref in ss),
-                next(iter(self.mundos)))
-        # Único indicador de jefe activo: el primer mundo sin completar.
-        if hasattr(self, "_lbl_jefe_activo"):
-            activo = next(
-                (m for m, ss in self.mundos.items()
-                 if not all(self.prog.minijefe.get(s, {}).get("ok") for s in ss)),
-                None)
-            if activo is None:
-                self._lbl_jefe_activo.config(text="PANTEÓN COMPLETO", fg=T.VERDE)
-            else:
-                ss = self.mundos[activo]
-                pct = round(sum(1 for s in ss
-                                if self.prog.minijefe.get(s, {}).get("ok")) / len(ss) * 100)
-                self._lbl_jefe_activo.config(
-                    text=f"JEFE ACTIVO · {activo.upper()} {pct}%", fg=T.ROJO)
-        for mundo, slugs in self.mundos.items():
-            pct = round(sum(1 for s in slugs
-                            if self.prog.minijefe.get(s, {}).get("ok")) / len(slugs) * 100)
-            abierto = mundo == self._mundo_abierto
-            tk.Button(
-                self._lista_inner,
-                text=f"{'▾' if abierto else '▸'} {mundo.upper()} · {pct}%",
-                font=T.fuente(11, True), anchor="w", relief="flat",
-                fg=T.TEXTO if abierto else T.TEXTO_DIM,
-                bg=T.BG_HOVER if abierto else T.BG_PANEL,
-                activebackground=T.BG_HOVER, cursor="hand2",
-                padx=8, pady=4,
-                command=lambda m=mundo: self._alternar_mundo(m),
-            ).pack(fill="x", padx=4, pady=(4, 1))
-            if not abierto:
-                continue
-            for slug in slugs:
-                m = self.catalogo.por_slug(slug)
-                idx = self.idx_por_slug[slug]
-                img = self._fotos.obtener(T.icono_modulo(slug), 28)
-                texto = f"{m.alias}\n{slug}"
-                b = tk.Button(self._lista_inner,
-                              text=texto,
-                              font=T.fuente(12), justify="left", anchor="w",
-                              fg=T.TEXTO,
-                              bg=T.BG_HOVER if self.modulo_idx == idx else T.BG_PANEL,
-                              activebackground=T.BG_HOVER, relief="flat",
-                              padx=8, pady=4, cursor="hand2",
-                              image=img, compound="left",
-                              command=lambda i=idx: self.mostrar_modulo(i))
-                if img is not None:
-                    b.image = img  # type: ignore[attr-defined]
-                b.pack(fill="x", padx=4, pady=1)
-                self._filas_sidebar[slug] = b
-        if self.modulo_idx is not None:
-            slug_sel = self.slug_por_idx[self.modulo_idx]
-            if slug_sel in self._filas_sidebar:
-                self._filas_sidebar[slug_sel].config(bg=T.BG_HOVER)
+        btn("PORTADA", T.TEXTO_DIM, self.mostrar_portada).pack(fill="x", padx=8, pady=(2, 8))
+        # La lista de módulos vive en MENÚ → MAPA (sin acordeón en el sidebar).
+        self._refrescar_jefe_activo()
 
     # ── Consola / cola de eventos ──────────────────────────────────────
+    MAX_LINEAS_CONSOLA = 300
+
     def _limpiar_consola(self):
         self.consola.config(state="normal")
         self.consola.delete("1.0", "end")
+        self._n_lineas = 0
         self.consola.config(state="disabled")
 
     def log(self, linea: str):
         self.consola.config(state="normal")
         tag = "error" if linea.startswith(("[TIMEOUT]", "[ERROR]")) else None
+        self._n_lineas += 1
         self.consola.insert("end", linea + "\n", tag)
+        if self._n_lineas > self.MAX_LINEAS_CONSOLA:
+            # Conserva solo las últimas MAX_LINEAS_CONSOLA.
+            exceder = self._n_lineas - self.MAX_LINEAS_CONSOLA
+            self._n_lineas -= exceder
+            self.consola.delete("1.0", f"1.0 + {exceder} lines")
         self.consola.see("end")
         self.consola.config(state="disabled")
 
@@ -411,30 +303,9 @@ class LaboratorioGUI(tk.Tk):
         elif ev.tipo == "fin":
             if ev.codigo == 0:
                 self.log(f"[OK] {ev.etiqueta} completado.")
-                if self._pendiente_escena is not None:
-                    slug, escena = self._pendiente_escena
-                    self.prog.marcar_escena(slug, escena)
-                    self.servicio.repo.guardar(self.prog)
-                    self._pintar_fase()
             else:
                 self.log(f"[ERROR] {ev.etiqueta} terminó con código {ev.codigo}")
-            self._pendiente_escena = None
         self.ejecutando = False
-
-    def _correr(self, script: str, etiqueta: str, inicio: str,
-                escena: str | None = None):
-        if self.ejecutando:
-            return
-        if not self.servicio.correr(script, etiqueta, self._on_evento_hilo):
-            return
-        self.ejecutando = True
-        self._limpiar_consola()
-        self.log(inicio)
-        if escena is not None:
-            self._acciones += 1
-            self._pintar_fase()
-        if escena is not None and self.modulo_idx is not None:
-            self._pendiente_escena = (self.slug_por_idx[self.modulo_idx], escena)
 
     def _trabajo(self, fn, despues=None):
         """Corre `fn` en un hilo; `despues` (opcional) vuelve a la UI por cola."""
@@ -444,118 +315,15 @@ class LaboratorioGUI(tk.Tk):
                 self._encolar_tarea(despues)
         threading.Thread(target=_hilo, daemon=True).start()
 
-    # ── Acciones de la botonera ────────────────────────────────────────
-    def acc_setup(self):
-        self._clean_ok_slug = None
-        self._correr(self.servicio.ruta_setup(), "Setup",
-                     "[SETUP] Preparando entorno de pruebas...", "setup")
-
-    def acc_simular(self):
-        if self.modulo_idx is None:
-            return
-        slug = self.slug_por_idx[self.modulo_idx]
-        ruta, _def = self.servicio.rutas_scripts(slug)
-        self._correr(ruta, f"{slug}/simulacion", f"[SIMULAR] Ejecutando {slug}...",
-                     "simular")
-
-    def acc_defensa(self):
-        if self.modulo_idx is None:
-            return
-        slug = self.slug_por_idx[self.modulo_idx]
-        _sim, ruta = self.servicio.rutas_scripts(slug)
-        self._correr(ruta, f"{slug}/defensa",
-                     f"[DEFENSA] Ejecutando mitigación para {slug}...", "defensa")
-
-    def _residuos_clean(self, slug: str) -> tuple[list[str], int]:
-        """Residuos y multa CIS de limpiar según el estado de las fases.
-
-        Limpiar con la amenaza simulada y sin defensa aplicada deja
-        residuos y cuesta puntos; limpiar tras defender no cuesta nada.
-        """
-        esc = set(self.prog.escenas.get(slug, []))
-        if "simular" not in esc:
-            return (["Sin simulación activa: nada que purgar."], 0)
-        m = self.catalogo.por_slug(slug)
-        if "defensa" not in esc:
-            return ([
-                f"IOCs parciales: {2 + m.dificultad * 2} indicadores sin revocar.",
-                "Logs alterados: cadena de auditoría rota.",
-                "Persistencia residual: riesgo de reinfección.",
-            ], 10 * m.dificultad)
-        return (["Limpieza verificada: la defensa ya había restaurado la arena."], 0)
-
-    def acc_clean(self):
-        """Purga real de la arena (`lab_setup --clean`) con costo si es tarde."""
-        if self.ejecutando or self.modulo_idx is None:
-            return
-        slug = self.slug_por_idx[self.modulo_idx]
-        residuos, multa = self._residuos_clean(slug)
-        resultado: dict = {}
-
-        def _trabajo():
-            from app.adaptadores.proceso import EjecutorProcesos, lineas_limpias
-            salida, codigo = EjecutorProcesos().ejecutar_crudo(
-                self.servicio.ruta_setup(), ("--clean",))
-            resultado["codigo"] = codigo
-            for linea in lineas_limpias(salida):
-                self._encolar_tarea(lambda l=linea: self.log(l))
-
-        def _tras():
-            if resultado.get("codigo") == 0:
-                if multa:
-                    self.prog.penalizacion += multa
-                self.prog.escenas[slug] = []
-                self.servicio.repo.guardar(self.prog)
-                self._clean_ok_slug = slug
-                self.log("[CLEAN] Arena purgada.")
-                for r in residuos:
-                    self.log(f"[RESIDUO] {r}")
-                if multa:
-                    self.log(f"[CIS] Penalización -{multa} "
-                             f"(acumulada: -{self.prog.penalizacion})")
-            else:
-                self.log(f"[ERROR] Clean terminó con código {resultado.get('codigo')}")
-            self.mostrar_actual()
-            self._pintar_fase()
-
-        self.log("[CLEAN] Purgando arena...")
-        self._trabajo(_trabajo, _tras)
-
+    # ── Acciones de la botonera del módulo ─────────────────────────────
     def acc_guia(self):
-        """Guía como drawer lateral (toggle), sin reemplazar la vista."""
+        """GUÍA: abre la guía del módulo como vista completa (toggle)."""
         if self.modulo_idx is None:
             return
-        if self._guia_abierta:
-            self._cerrar_guia()
-            return
-        md = self.servicio.leer_readme(self.slug_por_idx[self.modulo_idx])
-        self._drawer_guia.pack(side="right", fill="y", padx=(0, 8), pady=4,
-                               before=self._contenido_wrap)
-        if md is None:
-            V.etiqueta(self._drawer_guia, "Este módulo no tiene guía disponible.",
-                       fg=T.TEXTO_DIM).pack(anchor="w", padx=10, pady=10)
+        if self.vista == "guia":
+            self.mostrar_modulo(self.modulo_idx)
         else:
-            V.vista_guia(self._drawer_guia, md)
-        self._guia_abierta = True
-        self._pintar_fase()
-
-    def _cerrar_guia(self) -> None:
-        if not getattr(self, "_guia_abierta", False):
-            return
-        self._drawer_guia.pack_forget()
-        V.limpiar(self._drawer_guia)
-        self._guia_abierta = False
-        self._pintar_fase()
-
-    def acc_juego(self):
-        if self.modulo_idx is None:
-            return
-        slug = self.slug_por_idx[self.modulo_idx]
-        if slug not in DESAFIOS_POR_MODULO:
-            self.log(f"[JUEGO] {slug} no tiene desafíos disponibles.")
-            return
-        construir_dialogo(self, slug,
-                          on_finalizar=lambda s, d: self._al_cerrar_quiz(s, d))
+            self.mostrar_guia()
 
     def acc_luchar(self):
         if self.modulo_idx is None or self.ejecutando:
@@ -595,6 +363,7 @@ class LaboratorioGUI(tk.Tk):
                     self.servicio.repo.guardar(self.prog)
                     self.log(f"[MEGAJEFE] Historia {mundo} superada. "
                              "Panteón desbloqueado en JEFES.")
+        self._refrescar_jefe_activo()
         self.mostrar_actual()
 
     def _iniciar_panteon(self, mundo: str):
@@ -626,8 +395,6 @@ class LaboratorioGUI(tk.Tk):
 
     # ── Navegación ─────────────────────────────────────────────────────
     def _header(self, nombre: str, cis: str = "", icono_cia: str | None = None):
-        if getattr(self, "_guia_abierta", False):
-            self._cerrar_guia()
         self._lbl_nombre.config(text=nombre)
         self._lbl_cis.config(text=cis)
         if icono_cia:
@@ -639,32 +406,47 @@ class LaboratorioGUI(tk.Tk):
         else:
             self._lbl_icono_cia.pack_forget()
 
-    def mostrar_dashboard(self):
-        self.vista = "dashboard"
+    def mostrar_menu(self):
+        """Vista MENÚ (hub): continuar, mapas por mundo y acceso a Minijuegos."""
+        self.vista = "menu"
         self.modulo_idx = None
-        self._construir_lista()
-        self._header("MODO HISTORIA")
+        self._header("MENÚ")
         siguiente = self.prog.siguiente_capitulo(self.campana)
         V.vista_menu(self.contenido, self.servicio, self.prog, siguiente,
                      on_jugar=lambda: self.mostrar_modulo(
                          self.idx_por_slug[self.prog.siguiente_capitulo(self.campana)]),
-                     on_mapa=self.mostrar_mapa)
+                     on_mapa=self.mostrar_mapa,
+                     on_minijuegos=self.mostrar_minijuegos)
         self._canvas.yview_moveto(0)
 
     def mostrar_mapa(self, mundo: str):
         self.vista = "mapa"
         self.mapa_mundo = mundo
         self.modulo_idx = None
-        self._construir_lista()
         self._header(f"MAPA: {mundo.upper()}")
         V.vista_mapa(self.contenido, self.servicio, self.prog, mundo,
                      on_capitulo=lambda s: self.mostrar_modulo(self.idx_por_slug[s]))
         self._canvas.yview_moveto(0)
 
+    def mostrar_minijuegos(self):
+        """Sección MINIJUEGOS: desafíos por módulo (hoy, el quiz de preguntas)."""
+        self.vista = "minijuegos"
+        self.modulo_idx = None
+        self._header("MINIJUEGOS")
+        V.vista_minijuegos(self.contenido, self.servicio, self.prog,
+                           on_jugar=self._abrir_minijuego)
+        self._canvas.yview_moveto(0)
+
+    def _abrir_minijuego(self, slug: str):
+        if slug not in DESAFIOS_POR_MODULO:
+            self.log(f"[MINIJUEGOS] {slug} no tiene desafíos disponibles.")
+            return
+        construir_dialogo(self, slug,
+                          on_finalizar=lambda s, d: self._al_cerrar_quiz(s, d))
+
     def mostrar_jefes(self):
         self.vista = "jefes"
         self.modulo_idx = None
-        self._construir_lista()
         self._header("JEFES Y PANTEÓN")
         V.vista_jefes(self.contenido, self.servicio, self.prog,
                       on_rejugar=lambda s: self.mostrar_modulo(self.idx_por_slug[s]),
@@ -698,37 +480,52 @@ class LaboratorioGUI(tk.Tk):
     def mostrar_tutorial(self):
         self.vista = "tutorial"
         self.modulo_idx = None
-        self._construir_lista()
-        self._header("TUTORIAL")
+        self._header("CÓMO JUGAR")
         V.vista_tutorial(self.contenido)
+        self._canvas.yview_moveto(0)
+
+    def mostrar_guia(self):
+        """Guía del módulo como vista completa (reemplaza al drawer lateral)."""
+        if self.modulo_idx is None:
+            return
+        slug = self.slug_por_idx[self.modulo_idx]
+        m = self.catalogo.por_slug(slug)
+        md = self.servicio.leer_readme(slug)
+        self.vista = "guia"
+        self._header(f"GUÍA · {m.alias}", f"{m.cia} · {m.era} · {m.salon}",
+                     icono_cia=m.cia)
+        V.vista_guia(self.contenido, md or "",
+                     on_volver=lambda: self.mostrar_modulo(self.modulo_idx))
         self._canvas.yview_moveto(0)
 
     def mostrar_modulo(self, idx: int):
         self.vista = "modulo"
-        self._acciones = 0
         self.modulo_idx = idx
         slug = self.slug_por_idx[idx]
         m = self.catalogo.por_slug(slug)
-        self._construir_lista()
         self._header(f"  {m.alias} ({slug})",
                      f"{m.cia} · {m.era} · {m.salon}", icono_cia=m.cia)
         V.vista_modulo(self.contenido, self.servicio, slug)
-        self._pintar_fase()
+        self._pintar_luchar()
         self._canvas.yview_moveto(0)
 
     def mostrar_actual(self):
         if self.vista == "tutorial":
             self.mostrar_tutorial()
+        elif self.vista == "guia" and self.modulo_idx is not None:
+            self.mostrar_guia()
         elif self.vista == "modulo" and self.modulo_idx is not None:
             self.mostrar_modulo(self.modulo_idx)
         elif self.vista == "mapa" and self.mapa_mundo is not None:
             self.mostrar_mapa(self.mapa_mundo)
+        elif self.vista == "minijuegos":
+            self.mostrar_minijuegos()
         elif self.vista == "jefes":
             self.mostrar_jefes()
         elif self.vista == "combate" and self.combate is not None:
             self.mostrar_combate()
         else:
-            self.mostrar_dashboard()
+            self.mostrar_menu()
 
     def _ir_siguiente(self):
         slug = self.prog.siguiente_capitulo(self.campana)
@@ -783,7 +580,7 @@ class LaboratorioGUI(tk.Tk):
                         on_atacar=_atacar, on_analizar=_analizar,
                         on_parchar=_parchar, on_capturar=_capturar,
                         telemetria=c.telemetria())
-        self._pintar_fase()
+        self._pintar_luchar()
         self._canvas.yview_moveto(0)
 
     # ── Portada y foco de menús ────────────────────────────────────────
@@ -842,7 +639,11 @@ class LaboratorioGUI(tk.Tk):
         return "break"
 
     def _mover_foco(self, direccion: int) -> str:
-        return self._fijar_foco(self._foco_activo + direccion)
+        anterior = self._foco_activo
+        resultado = self._fijar_foco(anterior + direccion)
+        if anterior != self._foco_activo:
+            self.tocar_sonido("navegar")
+        return resultado
 
     def _aceptar_foco(self, evento=None) -> str:
         if self._foco_botones:
@@ -899,21 +700,25 @@ class LaboratorioGUI(tk.Tk):
         return self._aceptar_foco(evento)
 
     def tocar_sonido(self, nombre: str = "ui") -> None:
-        """Gancho único de audio de UI.
-
-        Sin assets todavía no suena nada; cuando existan (públicos/CC0),
-        reproducir aquí solo si `prog.sonido` está activo.
-        """
-        return None
+        """Gancho único de audio de UI; conserva `prog.sonido` como preferencia."""
+        if not getattr(self, "prog", None) or not self.prog.sonido:
+            return
+        try:
+            self.reproductor_sonido.reproducir(nombre)
+        except Exception:
+            # Fallos de PulseAudio/ALSA/dispositivo nunca tumban la GUI.
+            pass
 
     def _guardar_prog(self) -> None:
         self.servicio.repo.guardar(self.prog)
 
     def _toggle_sonido(self) -> bool:
-        self.prog.sonido = not self.prog.sonido
+        activar = not self.prog.sonido
+        self.prog.sonido = activar
         self._guardar_prog()
-        self.tocar_sonido("toggle")
-        return self.prog.sonido
+        if activar:
+            self.tocar_sonido("toggle")
+        return activar
 
     def _toggle_anim(self) -> bool:
         self.prog.anim = not self.prog.anim

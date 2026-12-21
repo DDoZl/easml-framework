@@ -54,4 +54,5 @@ class ServicioLaboratorio:
 
     # ── Combate ────────────────────────────────────────────────────────
     def nuevo_combate(self, slug: str) -> Combate:
-        return Combate(slug, medir_sanos=self.lab.medir_sanos)
+        return Combate(slug, medir_sanos=self.lab.medir_sanos,
+                       medir_artefactos=self.lab.medir_artefactos)

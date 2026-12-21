@@ -70,21 +70,43 @@ class CombateTests(unittest.TestCase):
         self.assertTrue(c2.capturar())
         self.assertEqual(c2.terminado, "captura")
 
-    def test_presupuesto_y_telemetria(self):
+    def test_artefactos_danan_al_heroe_y_sepueden_neutralizar(self):
+        from app.dominio.combate import Combate
+
+        artefactos = ["update.exe", "imagen.jpg.exe", "factura.pdf.exe",
+                      "README.txt", "config.ini"]
+        arena = {"sanos": 12, "artefactos": 0}
+
+        def medir_sanos():
+            return arena["sanos"], 12
+
+        def medir_artefactos():
+            return arena["artefactos"]
+
+        c = Combate("trojan", medir_sanos=medir_sanos,
+                    medir_artefactos=medir_artefactos)
+        arena["artefactos"] = len(artefactos)
+        self.assertEqual(c.heroe_hp, 71)
+
+        def limpiar():
+            arena["artefactos"] = 0
+            return True
+
+        dano = c.atacar(limpiar)
+        self.assertEqual(dano, 25)
+
+    def test_telemetria_sin_limite_de_turnos(self):
         c = self._combate()
         t0 = c.telemetria()
         self.assertEqual(t0["archivos"], 0)
         self.assertFalse(t0["persistencia"])
-        self.assertEqual(t0["presupuesto"], 6)
         c.turno_enemigo(lambda: None)
         t1 = c.telemetria()
         self.assertTrue(t1["persistencia"])
         self.assertGreaterEqual(t1["ruido"], 15)
-        for _ in range(6):
+        for _ in range(12):
             c.analizar()
-        self.assertEqual(c.presupuesto, 0)
-        self.assertEqual(c.terminado, "derrota")
-        self.assertEqual(c.atacar(lambda: True), 0)
+        self.assertIsNone(c.terminado)
 
     def test_derrota_con_arena_destruida(self):
         c = self._combate()

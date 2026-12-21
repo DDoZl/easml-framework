@@ -5,12 +5,10 @@ modales SALIR/OPCIONES, escala global persistente, sonido/fullscreen
 como preferencias) ya está en el código; acá solo queda lo pendiente.
 
 ## 1. Audio real con assets públicos
-- Buscar assets de audio con licencia libre (CC0) para UI (confirmar,
-  navegar, error); registrar licencia de cada archivo en el repo.
-- Decidir backend de reproducción multiplataforma (stdlib no trae un
-  player cómodo en Linux; evaluar opciones sin dependencias runtime nuevas).
-- Recién ahí el toggle SONIDO deja de ser solo preferencia: hoy solo
-  persiste y envuelve el gancho `tocar_sonido()` sin efecto.
+- Pendiente: incorporar los 4 WAV UI (confirmar/navegar/error/toggle) con
+  licencia CC0 y registrar cada fuente en `assets/sonidos/LICENCIAS.md`.
+- Implementado: backend pygame-ce detrás de `app/adaptadores/sonido.py`;
+  el futuro migrar a miniaudio no cambia los callers de Tk.
 
 ## 2. Imágenes reales vs chibis IA (`assets/modulos`)
 - Scan Commons parcial: libre reutilizable para NotPetya (PD), Morris

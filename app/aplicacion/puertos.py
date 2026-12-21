@@ -68,6 +68,10 @@ class LabStore(Protocol):
         """(archivos sanos, total) comparando arena contra samples."""
         ...
 
+    def medir_artefactos(self) -> int:
+        """Cantidad de archivos en arena que no pertenecen a las samples."""
+        ...
+
     def estado_arena(self) -> tuple[int, int]:
         """(nº archivos en arena, nº logs)."""
         ...

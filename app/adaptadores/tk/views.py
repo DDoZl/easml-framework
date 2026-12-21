@@ -281,51 +281,32 @@ def _pct(p: ProgresoCampania, slugs: list[str]) -> int:
 
 # ── Vistas del laboratorio ───────────────────────────────────────────────
 
-def vista_dashboard(parent, servicio: ServicioLaboratorio) -> None:
-    limpiar(parent)
-    archivos, logs = servicio.lab.estado_arena()
-    contador_cia = Counter(m.cia for m in servicio.catalogo.modulos)
-    activo = archivos > 0
-    titulo(parent, "DASHBOARD")
-    fila = tk.Frame(parent, bg=T.BG)
-    fila.pack(fill="x", pady=4)
-    for tit, val, color in [
-        ("ESTADO", "ACTIVO" if activo else "VACÍO", T.VERDE if activo else T.ROJO),
-        ("ARCHIVOS", str(archivos), T.TEXTO),
-        ("LOGS", str(logs), T.TEXTO),
-    ]:
-        card = tarjeta(fila)
-        card.pack(side="left", expand=True, fill="both", padx=4)
-        etiqueta(card, tit, fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(anchor="w")
-        etiqueta(card, val, fg=color, size=26, bold=True, bg=T.BG_CARD).pack(anchor="w")
-    etiqueta(parent, "MÓDULOS POR PILAR CIA", bold=True).pack(fill="x", pady=(10, 4))
-    fila2 = tk.Frame(parent, bg=T.BG)
-    fila2.pack(fill="x", pady=4)
-    for cia_nombre in ("Confidencialidad", "Integridad", "Disponibilidad"):
-        card = tarjeta(fila2)
-        card.pack(side="left", expand=True, fill="both", padx=4)
-        etiqueta(card, cia_nombre, fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(anchor="w")
-        etiqueta(card, str(contador_cia.get(cia_nombre, 0)), size=26,
-                 bold=True, bg=T.BG_CARD).pack(anchor="w")
-
-
 def vista_tutorial(parent) -> None:
     limpiar(parent)
     pasos = [
-        ("[1] Setup   — Genera archivos de prueba", T.AMARILLO),
-        ("[2] Simular — Ejecuta la simulación del módulo", T.ROJO),
-        ("[3] Defensa — Mitiga la amenaza y restaura archivos", T.AZUL),
-        ("[4] Clean   — Limpia consola y entorno", T.VERDE),
+        ("[1] Elige un módulo — MENÚ → mapa de su mundo → IR.", T.AMARILLO),
+        ("[2] LUCHAR — combate por turnos contra el bicho: ATACAR con la "
+         "defensa real, ANALIZAR para ver su debilidad, PARCHEAR para "
+         "restaurar la arena y CAPTURAR cuando esté debilitado.", T.ROJO),
+        ("[3] MINIJUEGOS — desafíos de preguntas por módulo; aprobarlos "
+         "cuenta como jefe vencido en la campaña.", T.NARANJA),
+        ("[4] JEFES Y PANTEÓN — repite jefes vencidos y, al completar un "
+         "mundo, desata la avalancha del Panteón.", T.VERDE),
     ]
-    titulo(parent, "TUTORIAL RÁPIDO")
+    titulo(parent, "CÓMO JUGAR")
     card = tarjeta(parent)
-    etiqueta(card, "Bienvenido! Este laboratorio te permite ejecutar 14 tipos "
-                   "de amenazas de forma segura en un entorno aislado.",
+    etiqueta(card, "Bienvenido! Este laboratorio te permite enfrentar 14 tipos "
+                   "de amenazas de forma segura en un entorno aislado. "
+                   "La simulación y la defensa corren dentro del combate.",
              bg=T.BG_CARD, wraplength=900).pack(fill="x")
-    etiqueta(parent, "FLUJO DE TRABAJO", bold=True).pack(fill="x", pady=(10, 4))
+    etiqueta(parent, "FLUJO DE JUEGO", bold=True).pack(fill="x", pady=(10, 4))
     for paso, color in pasos:
         card = tarjeta(parent)
-        etiqueta(card, paso, fg=color, bold=True, bg=T.BG_CARD).pack(anchor="w")
+        etiqueta(card, paso, fg=color, bold=True, bg=T.BG_CARD,
+                 wraplength=900).pack(fill="x")
+    etiqueta(parent, "La GUÍA de cada módulo (botón GUÍA) explica la amenaza "
+                     "con su README completo a pantalla entera.",
+             fg=T.TEXTO_DIM, wraplength=900).pack(fill="x", pady=(8, 0))
     etiqueta(parent, "Los módulos están ordenados por control CIS (2 → 15) para "
                      "facilitar el aprendizaje progresivo de los estándares.",
              fg=T.TEXTO_DIM, wraplength=900).pack(fill="x", pady=(8, 0))
@@ -355,13 +336,19 @@ def vista_modulo(parent, servicio: ServicioLaboratorio, slug: str) -> None:
               bg=T.BG_CARD, side="left")
 
 
-def vista_guia(parent, markdown_texto: str) -> None:
-    """Guía nativa Tk: índice de secciones (Listbox) + Text por sección.
+def vista_guia(parent, markdown_texto: str, on_volver=None) -> None:
+    """Guía nativa Tk a pantalla completa: índice (Listbox) + Text por sección.
 
     Sin motor Markdown: solo títulos/código/negrita básicos vía tags del
     propio Text, e imágenes como marcador con su ruta (PhotoImage no lee JPG).
     """
     limpiar(parent)
+    if on_volver is not None:
+        boton(parent, "VOLVER", on_volver, fg=T.ACCENT, side="left")
+    if not (markdown_texto or "").strip():
+        etiqueta(parent, "Este módulo no tiene guía disponible.",
+                 fg=T.TEXTO_DIM).pack(anchor="w", padx=10, pady=10)
+        return
     secciones = md.extraer_secciones(markdown_texto)
     frame = tk.Frame(parent, bg=T.BG_CARD)
     frame.pack(fill="both", expand=True)
@@ -401,18 +388,24 @@ def vista_guia(parent, markdown_texto: str) -> None:
 # ── Vistas de juego / campaña ────────────────────────────────────────────
 
 def vista_menu(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
-               siguiente: str, on_jugar=None, on_mapa=None) -> None:
+               siguiente: str, on_jugar=None, on_mapa=None,
+               on_minijuegos=None) -> None:
     limpiar(parent)
-    titulo(parent, "EASML — MODO HISTORIA")
+    titulo(parent, "MENÚ")
     card = tarjeta(parent)
     etiqueta(card, "Todo lo que rompas vive en directorio_pruebas/ y se "
-                   "restaura con un botón. Juega sin miedo.",
+                   "restaura solo. Juega sin miedo.",
              bg=T.BG_CARD, wraplength=900).pack(fill="x")
     m = servicio.modulo(siguiente)
     fila = tarjeta(parent)
     etiqueta(fila, f"CONTINUAR: {m.alias} ({siguiente})", bold=True,
              bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
     boton(fila, "JUGAR", on_jugar, fg=T.TEXTO_SOBRE_NEON, bg=T.ACCENT, side="right")
+    fila_mini = tarjeta(parent)
+    etiqueta(fila_mini, "MINIJUEGOS — desafíos por módulo", bold=True,
+             bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
+    boton(fila_mini, "MINIJUEGOS", on_minijuegos, fg=T.NARANJA,
+          bg=T.BG_CARD, side="right")
     fila_mundos = tk.Frame(parent, bg=T.BG)
     fila_mundos.pack(fill="x", pady=8)
     for mundo, slugs in servicio.catalogo.modulos_por_mundo().items():
@@ -446,6 +439,39 @@ def vista_mapa(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
         etiqueta(fila, salon, fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(side="left")
         boton(fila, "IR", (lambda s=slug: on_capitulo(s)) if on_capitulo else None,
               fg=T.ACCENT, side="right")
+
+
+def vista_minijuegos(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
+                     on_jugar=None) -> None:
+    """Sección MINIJUEGOS: un desafío por módulo, agrupado por mundo.
+
+    Hoy el único minijuego es el quiz de preguntas; aprobarlo cuenta como
+    jefe vencido (mismo `_al_cerrar_quiz` que el resto de la campaña).
+    """
+    limpiar(parent)
+    titulo(parent, "MINIJUEGOS")
+    card = tarjeta(parent)
+    etiqueta(card, "Desafíos cortos por módulo. Aprueba el desafío para "
+                   "marcar el jefe como vencido.",
+             bg=T.BG_CARD, wraplength=900).pack(fill="x")
+    for mundo, slugs in servicio.catalogo.modulos_por_mundo().items():
+        card = tarjeta(parent)
+        etiqueta(card, mundo.upper(), fg=T.TEXTO_DIM, size=11,
+                 bg=T.BG_CARD).pack(anchor="w")
+        for slug in slugs:
+            m = servicio.modulo(slug)
+            mj = prog.minijefe.get(slug, {})
+            if mj.get("ok"):
+                marca, color = ("[SOMBRA]" if slug in prog.sombra else "[OK]"), \
+                    (T.MORADO if slug in prog.sombra else T.VERDE)
+            else:
+                marca, color = "[···]", T.TEXTO
+            fila = tk.Frame(card, bg=T.BG_CARD)
+            fila.pack(fill="x", pady=2)
+            etiqueta(fila, f"{marca}  {m.alias}  ({slug})", fg=color, bold=True,
+                     bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
+            boton(fila, "JUGAR", (lambda s=slug: on_jugar(s)) if on_jugar else None,
+                  fg=T.NARANJA, bg=T.BG_CARD, side="right")
 
 
 def vista_jefes(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
@@ -512,17 +538,16 @@ def vista_combate(parent, servicio: ServicioLaboratorio, slug: str,
     if telemetria:
         card = tarjeta(parent)
         etiqueta(card,
-                 f"TELEMETRÍA · TURNO {telemetria['turno']} · ACCIONES "
-                 f"{telemetria['presupuesto']}/{telemetria['presupuesto_max']}",
+                 f"TELEMETRÍA · TURNO {telemetria['turno']}",
                  fg=T.AMARILLO, bold=True, bg=T.BG_CARD).pack(anchor="w")
         etiqueta(card,
                  f"Archivos comprometidos: {telemetria['archivos']}/{telemetria['total']} · "
+                 f"Artefactos del bicho: {telemetria['artefactos']} · "
                  f"Persistencia activa: {'SÍ' if telemetria['persistencia'] else 'no'} · "
                  f"Ruido de red: {telemetria['ruido']}%",
                  fg=T.TEXTO_DIM, bg=T.BG_CARD, wraplength=900).pack(fill="x", pady=(2, 0))
 
-    sin_presupuesto = bool(telemetria and telemetria["presupuesto"] <= 0)
-    fin = terminado is not None or sin_presupuesto
+    fin = terminado is not None
     fila = tk.Frame(parent, bg=T.BG)
     fila.pack(fill="x", pady=6)
     b = boton(fila, "ATACAR", on_atacar, fg=T.TEXTO_SOBRE_NEON, bg=T.ROJO)

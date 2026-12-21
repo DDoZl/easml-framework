@@ -18,7 +18,7 @@ class ProgresoCampania:
     panteon: dict = field(default_factory=dict)    # mundo CIA -> True (avalancha)
     dlc: bool = False
     anim: bool = True
-    sonido: bool = True            # preferencia; el motor llega con assets públicos
+    sonido: bool = True            # preferencia persistente; pygame-ce reproduce assets públicos
     ui_scale: float = 1.0          # escala global de UI (theme la clampa 0.85–1.35)
     pantalla_completa: bool = False
     penalizacion: int = 0          # puntos CIS perdidos limpiando tarde/mal
