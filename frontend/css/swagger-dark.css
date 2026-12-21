@@ -1,0 +1,268 @@
+/* ===================================================================
+   Swagger UI — adaptación visual al tema red_neon (sin modificar el
+   bundle vendorizado). Todo queda acotado a #swagger-root.
+   =================================================================== */
+
+#swagger-root .swagger-ui {
+    background: var(--bg);
+    color: var(--texto);
+    font-family: var(--fuente);
+    font-size: calc(12px * var(--escala));
+}
+
+#swagger-root .swagger-ui .wrapper {
+    max-width: 1100px;
+    padding: 0 12px;
+}
+
+#swagger-root .swagger-ui .info {
+    margin: 18px 0;
+}
+
+#swagger-root .swagger-ui .info .title {
+    color: var(--texto);
+    font-family: var(--fuente);
+    font-size: 22px;
+}
+
+#swagger-root .swagger-ui .info .title small {
+    background: var(--morado);
+    color: var(--texto-sobre-neon);
+}
+
+#swagger-root .swagger-ui .info .title small.version-stamp {
+    background: var(--morado);
+}
+
+#swagger-root .swagger-ui .info p,
+#swagger-root .swagger-ui .info li,
+#swagger-root .swagger-ui .info a,
+#swagger-root .swagger-ui .info .base-url {
+    color: var(--texto-dim);
+    font-family: var(--fuente);
+}
+
+#swagger-root .swagger-ui .info a {
+    color: var(--accent);
+}
+
+#swagger-root .swagger-ui .scheme-container {
+    background: var(--bg-panel);
+    box-shadow: none;
+    border: 1px solid var(--borde);
+    padding: 12px;
+}
+
+#swagger-root .swagger-ui .opblock-tag {
+    color: var(--texto);
+    border-bottom: 1px solid var(--borde);
+    font-family: var(--fuente);
+    font-size: 18px;
+}
+
+#swagger-root .swagger-ui .opblock-tag small {
+    color: var(--texto-dim);
+}
+
+#swagger-root .swagger-ui .opblock-tag:hover {
+    background: var(--bg-panel);
+}
+
+#swagger-root .swagger-ui .opblock {
+    background: var(--bg-card);
+    border: 1px solid var(--borde);
+    box-shadow: none;
+    border-radius: 0;
+}
+
+#swagger-root .swagger-ui .opblock .opblock-summary {
+    border-color: var(--borde);
+}
+
+#swagger-root .swagger-ui .opblock .opblock-summary-method {
+    color: var(--texto-sobre-neon);
+    font-family: var(--fuente);
+    font-weight: 700;
+    border-radius: 0;
+    text-shadow: none;
+}
+
+#swagger-root .swagger-ui .opblock.opblock-get {
+    border-color: var(--borde);
+    background: var(--bg-card);
+}
+
+#swagger-root .swagger-ui .opblock.opblock-get .opblock-summary-method {
+    background: var(--azul);
+}
+
+#swagger-root .swagger-ui .opblock.opblock-get .opblock-summary {
+    border-color: var(--borde);
+}
+
+#swagger-root .swagger-ui .opblock.opblock-get .opblock-summary-path,
+#swagger-root .swagger-ui .opblock.opblock-get .opblock-summary-path__deprecated {
+    color: var(--texto);
+}
+
+#swagger-root .swagger-ui .opblock.opblock-post {
+    border-color: var(--borde);
+    background: var(--bg-card);
+}
+
+#swagger-root .swagger-ui .opblock.opblock-post .opblock-summary-method {
+    background: var(--verde);
+}
+
+#swagger-root .swagger-ui .opblock.opblock-post .opblock-summary {
+    border-color: var(--borde);
+}
+
+#swagger-root .swagger-ui .opblock.opblock-post .opblock-summary-path,
+#swagger-root .swagger-ui .opblock.opblock-post .opblock-summary-path__deprecated {
+    color: var(--texto);
+}
+
+#swagger-root .swagger-ui .opblock .opblock-summary-path,
+#swagger-root .swagger-ui .opblock .opblock-summary-description {
+    color: var(--texto);
+    font-family: var(--fuente);
+}
+
+#swagger-root .swagger-ui .opblock .opblock-summary-description {
+    color: var(--texto-dim);
+}
+
+#swagger-root .swagger-ui .opblock .opblock-section-header {
+    background: var(--bg-panel);
+    box-shadow: none;
+    border: 1px solid var(--borde);
+}
+
+#swagger-root .swagger-ui .opblock .opblock-section-header h4,
+#swagger-root .swagger-ui .opblock .opblock-section-header label {
+    color: var(--texto);
+    font-family: var(--fuente);
+}
+
+#swagger-root .swagger-ui .opblock-description-wrapper p,
+#swagger-root .swagger-ui .opblock-external-docs-wrapper p,
+#swagger-root .swagger-ui .opblock-title_normal p {
+    color: var(--texto-dim);
+}
+
+#swagger-root .swagger-ui table thead tr th,
+#swagger-root .swagger-ui table thead tr td,
+#swagger-root .swagger-ui table tbody tr td {
+    color: var(--texto);
+    border-color: var(--borde);
+    font-family: var(--fuente);
+}
+
+#swagger-root .swagger-ui .parameters-col_description p,
+#swagger-root .swagger-ui .parameter__name,
+#swagger-root .swagger-ui .parameter__type,
+#swagger-root .swagger-ui .parameter__in,
+#swagger-root .swagger-ui .response-col_status,
+#swagger-root .swagger-ui .response-col_description,
+#swagger-root .swagger-ui .responses-inner h4,
+#swagger-root .swagger-ui .responses-inner h5 {
+    color: var(--texto);
+    font-family: var(--fuente);
+}
+
+#swagger-root .swagger-ui .parameter__type,
+#swagger-root .swagger-ui .parameter__in {
+    color: var(--texto-dim);
+}
+
+#swagger-root .swagger-ui .highlight-code,
+#swagger-root .swagger-ui .highlight-code > .microlight,
+#swagger-root .swagger-ui .model-example .highlight-code,
+#swagger-root .swagger-ui pre {
+    background: var(--bg-consola);
+    color: var(--texto-consola);
+    font-family: var(--fuente);
+}
+
+#swagger-root .swagger-ui .microlight {
+    background: var(--bg-consola);
+    color: var(--texto-consola);
+    font-family: var(--fuente);
+}
+
+#swagger-root .swagger-ui .model-box,
+#swagger-root .swagger-ui .model,
+#swagger-root .swagger-ui section.models {
+    background: var(--bg-panel);
+    border-color: var(--borde);
+}
+
+#swagger-root .swagger-ui section.models h4,
+#swagger-root .swagger-ui .model-title,
+#swagger-root .swagger-ui .model span,
+#swagger-root .swagger-ui .property-row td {
+    color: var(--texto);
+    font-family: var(--fuente);
+}
+
+#swagger-root .swagger-ui select,
+#swagger-root .swagger-ui input[type="text"],
+#swagger-root .swagger-ui textarea {
+    background: var(--bg-consola);
+    color: var(--texto);
+    border: 1px solid var(--borde);
+    border-radius: 0;
+    font-family: var(--fuente);
+    box-shadow: none;
+}
+
+#swagger-root .swagger-ui .btn {
+    background: var(--bg-panel);
+    color: var(--texto);
+    border: 1px solid var(--borde);
+    border-radius: 0;
+    box-shadow: none;
+    font-family: var(--fuente);
+}
+
+#swagger-root .swagger-ui .btn:hover {
+    background: var(--bg-hover);
+    color: var(--texto);
+}
+
+#swagger-root .swagger-ui .btn.execute {
+    background: var(--accent);
+    color: var(--texto-sobre-neon);
+    border-color: var(--accent);
+}
+
+#swagger-root .swagger-ui .btn.execute:hover {
+    background: var(--bg-hover);
+    color: var(--texto);
+}
+
+#swagger-root .swagger-ui .auth-wrapper .authorize {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+#swagger-root .swagger-ui .opblock .tab-header .tab-item.active h4 span:after {
+    background: var(--accent);
+}
+
+#swagger-root .swagger-ui .loading-container .loading:before,
+#swagger-root .swagger-ui .loading-container .loading:after {
+    border-color: var(--accent);
+}
+
+#swagger-root .swagger-ui .errors-wrapper {
+    background: var(--bg-card);
+    border-color: var(--rojo);
+}
+
+#swagger-root .swagger-ui .errors-wrapper .errors h4,
+#swagger-root .swagger-ui .errors-wrapper .errors small,
+#swagger-root .swagger-ui .errors-wrapper hgroup h4 {
+    color: var(--rojo);
+}

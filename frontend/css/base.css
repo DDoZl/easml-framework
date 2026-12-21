@@ -1,0 +1,227 @@
+/* ===================================================================
+   Base: reset, tipografía escalada, botones, etiquetas y CyberScrollbar
+   =================================================================== */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--texto);
+    font-family: var(--fuente);
+    font-size: calc(12px * var(--escala));
+    line-height: 1.35;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+#app {
+    width: 100%;
+    height: 100%;
+}
+
+.oculto {
+    display: none !important;
+}
+
+/* ── Tamaños de fuente (T.fuente(size) * escala) ─────────────────── */
+.fs-10 { font-size: calc(10px * var(--escala)); }
+.fs-11 { font-size: calc(11px * var(--escala)); }
+.fs-12 { font-size: calc(12px * var(--escala)); }
+.fs-13 { font-size: calc(13px * var(--escala)); }
+.fs-14 { font-size: calc(14px * var(--escala)); }
+.fs-15 { font-size: calc(15px * var(--escala)); }
+.fs-16 { font-size: calc(16px * var(--escala)); }
+.fs-18 { font-size: calc(18px * var(--escala)); }
+.fs-20 { font-size: calc(20px * var(--escala)); }
+.fs-26 { font-size: calc(26px * var(--escala)); }
+.fs-64 { font-size: calc(64px * var(--escala)); }
+
+.bold {
+    font-weight: 700;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* ── Etiquetas ───────────────────────────────────────────────────── */
+.e-label {
+    display: block;
+    line-height: 1.35;
+}
+
+.e-wrap {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* ── Botones de vistas (views.boton) ─────────────────────────────── */
+.e-btn {
+    display: inline-block;
+    border: none;
+    outline: none;
+    background: var(--bg-panel);
+    color: var(--texto);
+    font-size: calc(12px * var(--escala));
+    line-height: 1.25;
+    padding: calc(3px * var(--escala)) calc(9px * var(--escala));
+    margin: calc(3px * var(--escala));
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.e-btn:hover:not(:disabled) {
+    background: var(--bg-hover) !important;
+    color: var(--texto) !important;
+}
+
+.e-btn:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+/* ── Botones con foco propio (portada y modales: pintar_activa) ──── */
+.e-foco {
+    display: block;
+    outline: none;
+    cursor: pointer;
+    font-weight: 700;
+    border: 2px solid var(--borde);
+    background: var(--panel-elevado);
+    color: var(--morado);
+    user-select: none;
+}
+
+.e-foco[data-danger="1"] {
+    color: var(--rojo);
+}
+
+.e-foco.foco-activo {
+    background: var(--bg-hover);
+    color: var(--texto);
+    border-color: var(--accent);
+}
+
+.e-foco[data-danger="1"].foco-activo {
+    background: var(--rojo);
+    color: var(--texto);
+    border-color: var(--accent);
+}
+
+.e-foco[data-principal="1"] {
+    background: var(--accent);
+    color: var(--texto-sobre-neon);
+    border-color: var(--accent);
+}
+
+.e-foco[data-principal="1"].foco-activo {
+    border-color: var(--texto);
+}
+
+.e-foco.transicion {
+    transition: background-color 100ms linear, color 100ms linear, border-color 100ms linear;
+}
+
+/* ── Tarjetas (views.tarjeta) ────────────────────────────────────── */
+.e-card {
+    background: var(--bg-card);
+    border: 1px solid var(--borde);
+    padding: calc(10px * var(--escala)) calc(12px * var(--escala));
+    margin: calc(4px * var(--escala)) 0;
+}
+
+.e-title {
+    margin: 0 0 calc(8px * var(--escala)) 0;
+    font-weight: 700;
+    font-size: calc(20px * var(--escala));
+    color: var(--texto);
+    text-align: left;
+}
+
+.e-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+/* ── CyberScrollbar (espejo de tk/scrollbar.py) ──────────────────── */
+.cyber-scroll {
+    display: flex;
+    flex-direction: row;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.cyber-viewport {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.cyber-viewport::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+.cyber-rail {
+    position: relative;
+    flex: 0 0 14px;
+    width: 14px;
+    background: var(--scroll-riel);
+    border: 1px solid var(--scroll-borde);
+    user-select: none;
+    touch-action: none;
+}
+
+.cyber-thumb {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 0;
+    height: 28px;
+    background: var(--scroll-thumb);
+    cursor: default;
+}
+
+.cyber-thumb:hover {
+    background: var(--scroll-hover);
+}
+
+.cyber-thumb.arrastrando {
+    background: var(--scroll-arrastre);
+}
+
+.cyber-thumb.oculto-thumb {
+    display: none;
+}

@@ -1,0 +1,503 @@
+/* ===================================================================
+   Laboratorio: sidebar, header, contenido, acciones, consola y modales
+   (espejo de tk/main.py y helpers de tk/views.py)
+   =================================================================== */
+
+.lab {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    background: var(--bg);
+    overflow: hidden;
+}
+
+/* ── Sidebar (drawer superpuesto: las vistas usan toda la pantalla) ─ */
+.sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 120;
+    width: 240px;
+    max-width: 82vw;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--borde);
+    box-shadow: calc(8px * var(--escala)) 0 calc(24px * var(--escala)) rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: hidden;
+    padding-top: 1px;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 140ms ease, visibility 140ms ease;
+}
+
+.sidebar.abierto {
+    visibility: visible;
+    transform: translateX(0);
+}
+
+.sidebar-fondo {
+    position: absolute;
+    inset: 0;
+    z-index: 110;
+    display: none;
+    background: rgba(6, 5, 11, 0.55);
+}
+
+.sidebar-fondo.abierto {
+    display: block;
+}
+
+/* Botón de acceso rápido al menú (Esc) en el header */
+.btn-menu {
+    flex: 0 0 auto;
+    background: var(--bg-panel);
+    color: var(--accent);
+    border: 1px solid var(--borde);
+    outline: none;
+    font-size: calc(10px * var(--escala));
+    font-weight: 700;
+    padding: calc(3px * var(--escala)) calc(8px * var(--escala));
+    margin-right: calc(10px * var(--escala));
+    cursor: pointer;
+    line-height: 1.25;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.btn-menu:hover {
+    background: var(--bg-hover);
+    color: var(--texto);
+}
+
+.sidebar-btn {
+    display: block;
+    width: calc(100% - 16px);
+    margin: calc(2px * var(--escala)) 8px;
+    padding: calc(5px * var(--escala)) calc(10px * var(--escala));
+    background: var(--bg-panel);
+    border: none;
+    outline: none;
+    text-align: left;
+    font-size: calc(12px * var(--escala));
+    cursor: pointer;
+    line-height: 1.25;
+    user-select: none;
+}
+
+.sidebar-btn:hover {
+    background: var(--bg-hover);
+}
+
+.sidebar-btn:focus-visible {
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.sidebar-btn.primero {
+    margin-top: calc(8px * var(--escala));
+}
+
+.sidebar-btn.ultimo {
+    margin-bottom: calc(8px * var(--escala));
+}
+
+.sidebar-sep {
+    height: 1px;
+    background: var(--borde);
+    margin: calc(6px * var(--escala)) 8px calc(4px * var(--escala)) 8px;
+    flex: 0 0 1px;
+}
+
+.sidebar-sep.sep2 {
+    margin-bottom: calc(2px * var(--escala));
+}
+
+.sidebar-jefe {
+    margin: 0 10px calc(2px * var(--escala)) 10px;
+    font-size: calc(11px * var(--escala));
+    font-weight: 700;
+    color: var(--rojo);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Columna derecha ─────────────────────────────────────────────── */
+.derecha {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+}
+
+.header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    background: var(--bg-panel);
+    padding: calc(8px * var(--escala)) calc(10px * var(--escala));
+}
+
+.header-icono {
+    width: 20px;
+    height: 20px;
+    margin-right: calc(8px * var(--escala));
+    flex: 0 0 auto;
+    image-rendering: pixelated;
+}
+
+.header-nombre {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--accent);
+    font-size: calc(16px * var(--escala));
+    font-weight: 700;
+    text-align: left;
+    white-space: pre;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.header-cis {
+    flex: 0 0 auto;
+    color: var(--texto-dim);
+    font-size: calc(12px * var(--escala));
+    text-align: right;
+    margin-left: calc(8px * var(--escala));
+    white-space: nowrap;
+}
+
+/* ── Contenido con scroll ────────────────────────────────────────── */
+.contenido-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    padding: calc(4px * var(--escala)) 8px;
+}
+
+.contenido-scroll {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.contenido-scroll > .cyber-viewport {
+    padding: 0;
+}
+
+.contenido {
+    width: 100%;
+    padding: 0;
+}
+
+/* ── Acciones (LUCHAR / GUÍA) ────────────────────────────────────── */
+.acciones-wrap {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--bg-panel);
+    border: 1px solid var(--borde);
+    padding: calc(4px * var(--escala)) calc(6px * var(--escala));
+    margin: calc(2px * var(--escala)) 8px calc(4px * var(--escala)) 8px;
+}
+
+.btn-accion {
+    margin: 1px 2px;
+    border: 1px solid var(--borde);
+    outline: none;
+    background: var(--bg-panel);
+    font-size: calc(12px * var(--escala));
+    font-weight: 700;
+    padding: calc(3px * var(--escala)) calc(10px * var(--escala));
+    cursor: pointer;
+    line-height: 1.25;
+    user-select: none;
+}
+
+.btn-accion:hover {
+    background: var(--bg-hover) !important;
+    color: var(--texto) !important;
+}
+
+/* ── Consola ─────────────────────────────────────────────────────── */
+.consola-cab {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    background: var(--bg);
+}
+
+.consola-titulo {
+    flex: 1 1 auto;
+    color: var(--texto-dim);
+    font-size: calc(11px * var(--escala));
+    text-align: left;
+}
+
+.btn-limpiar {
+    flex: 0 0 auto;
+    background: var(--bg-panel);
+    color: var(--texto-dim);
+    border: none;
+    outline: none;
+    font-size: calc(10px * var(--escala));
+    font-weight: 700;
+    padding: 1px 8px;
+    margin-right: 2px;
+    cursor: pointer;
+}
+
+.btn-limpiar:hover {
+    background: var(--bg-hover);
+    color: var(--texto);
+}
+
+.consola-caja {
+    flex: 0 0 auto;
+    height: calc(92px * var(--escala));
+    min-height: 58px;
+    margin: calc(2px * var(--escala)) 8px calc(8px * var(--escala)) 8px;
+    background: var(--bg-consola);
+}
+
+.consola-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--bg-consola);
+}
+
+.consola-texto {
+    padding: calc(4px * var(--escala)) calc(6px * var(--escala));
+    color: var(--texto-consola);
+    font-size: calc(11px * var(--escala));
+    line-height: 1.35;
+}
+
+.consola-linea {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.consola-linea.error {
+    color: var(--rojo);
+}
+
+/* ── Modales Tk (OPCIONES / SALIR) ───────────────────────────────── */
+.modal-root {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+}
+
+.panel-modal {
+    pointer-events: auto;
+    background: var(--panel-elevado);
+    border: 2px solid var(--borde-cian);
+    padding: calc(18px * var(--escala)) calc(22px * var(--escala));
+    display: flex;
+    flex-direction: column;
+    min-width: calc(340px * var(--escala));
+    max-width: min(92vw, calc(560px * var(--escala)));
+}
+
+.modal-titulo {
+    text-align: center;
+    font-size: calc(18px * var(--escala));
+    font-weight: 700;
+    margin-bottom: calc(12px * var(--escala));
+}
+
+.modal-titulo.opciones {
+    color: var(--accent);
+}
+
+.modal-titulo.salir {
+    color: var(--texto);
+    margin-bottom: calc(6px * var(--escala));
+}
+
+.modal-subtitulo {
+    text-align: center;
+    color: var(--texto-dim);
+    font-size: calc(12px * var(--escala));
+    margin-bottom: calc(16px * var(--escala));
+}
+
+.modal-fila {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.modal-fila-tabs {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin-bottom: calc(8px * var(--escala));
+}
+
+.modal-tabs-izq {
+    display: flex;
+    align-items: center;
+}
+
+.modal-tabs-der {
+    margin-left: auto;
+    color: var(--texto-dim);
+    font-size: calc(12px * var(--escala));
+    padding-right: calc(6px * var(--escala));
+}
+
+.modal-btn {
+    width: calc(16ch + 2 * calc(10px * var(--escala)));
+    min-width: calc(16ch + 2 * calc(10px * var(--escala)));
+    font-size: calc(12px * var(--escala));
+    font-weight: 700;
+    padding: calc(6px * var(--escala)) calc(10px * var(--escala));
+    text-align: center;
+    line-height: 1.25;
+}
+
+.modal-btn.chico {
+    width: calc(3ch + 2 * calc(10px * var(--escala)));
+    min-width: calc(3ch + 2 * calc(10px * var(--escala)));
+}
+
+.modal-btn.cerrar {
+    margin-top: calc(12px * var(--escala));
+    align-self: center;
+}
+
+.modal-tabs-izq > .e-foco + .e-foco {
+    margin-left: calc(6px * var(--escala));
+}
+
+.modal-fila-botones > .e-foco + .e-foco {
+    margin-left: calc(6px * var(--escala));
+}
+
+.modal-toggle {
+    margin-left: auto;
+}
+
+.modal-fila-toggle {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin: calc(2px * var(--escala)) 0;
+}
+
+.modal-fila-toggle .modal-label {
+    flex: 1 1 auto;
+    color: var(--texto);
+    font-size: calc(12px * var(--escala));
+    text-align: left;
+}
+
+.modal-esc-controles {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+}
+
+.modal-esc-valor {
+    color: var(--texto);
+    font-size: calc(12px * var(--escala));
+    font-weight: 700;
+    padding: 0 calc(6px * var(--escala));
+    min-width: calc(5ch + 2 * calc(6px * var(--escala)));
+    text-align: right;
+}
+
+.modal-pagina {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.modal-fila-botones {
+    display: flex;
+    align-items: center;
+    margin-top: calc(4px * var(--escala));
+}
+
+.modal-admin-nota {
+    color: var(--texto-dim);
+    font-size: calc(12px * var(--escala));
+    margin: 0 0 calc(6px * var(--escala)) 0;
+    text-align: left;
+}
+
+.modal-rutas-titulo {
+    color: var(--texto-dim);
+    font-size: calc(11px * var(--escala));
+    margin: calc(10px * var(--escala)) 0 2px 0;
+    text-align: left;
+}
+
+.modal-ruta {
+    color: var(--texto-dim);
+    font-size: calc(10px * var(--escala));
+    text-align: left;
+    word-break: break-all;
+    line-height: 1.4;
+}
+
+.modal-salir-fila {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: calc(2px * var(--escala));
+}
+
+.modal-salir-fila .modal-btn {
+    margin: 0 calc(6px * var(--escala));
+}
+
+.modal-cerrar-wrap {
+    display: flex;
+    justify-content: center;
+}
+
+/* ── Pantalla de sesión finalizada (SALIR en web) ────────────────── */
+.exit-root {
+    position: fixed;
+    inset: 0;
+    z-index: 950;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.exit-panel {
+    background: var(--panel-elevado);
+    border: 2px solid var(--borde-cian);
+    padding: calc(24px * var(--escala)) calc(32px * var(--escala));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(10px * var(--escala));
+}
+
+.exit-titulo {
+    color: var(--accent);
+    font-size: calc(18px * var(--escala));
+    font-weight: 700;
+}
+
+.exit-texto {
+    color: var(--texto-dim);
+    font-size: calc(12px * var(--escala));
+    margin-bottom: calc(6px * var(--escala));
+}

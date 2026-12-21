@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "escenas": {},
+  "minijefe": {},
+  "megajefe": {},
+  "sombra": [],
+  "panteon": {},
+  "dlc": false,
+  "anim": true,
+  "sonido": true,
+  "ui_scale": 1,
+  "pantalla_completa": true,
+  "penalizacion": 0
+}

@@ -1,0 +1,41 @@
+/* ===================================================================
+   Tema red_neon — espejo de app/adaptadores/tk/theme.py
+   Paleta y nombres estables. CSS nativo, sin frameworks.
+   =================================================================== */
+
+:root {
+    --bg: #0D0F14;
+    --bg-card: #232839;
+    --bg-panel: #1A1D27;
+    --bg-hover: #2B3245;
+    --bg-consola: #0A0C10;
+    --fondo-centro: #110C1D;
+    --fondo-borde: #06050B;
+    --panel-elevado: #120D1D;
+    --borde-cian: #1B6B7A;
+
+    --scroll-riel: #0D1020;
+    --scroll-borde: #1E293B;
+    --scroll-thumb: #2B3558;
+    --scroll-hover: #22D3EE;
+    --scroll-arrastre: #A855F7;
+
+    --texto: #E6EDF3;
+    --texto-dim: #8B949E;
+    --texto-consola: #9ECE6A;
+    --accent: #00E5FF;
+    --borde: #3A4156;
+
+    --rojo: #FF2A6D;
+    --azul: #00E5FF;
+    --verde: #9ECE6A;
+    --amarillo: #FFB454;
+    --cyan: #00E5FF;
+    --morado: #BB9AF7;
+    --naranja: #FF9E64;
+
+    --texto-sobre-neon: #0D0F14;
+
+    --fuente: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+    --escala: 1;
+}
