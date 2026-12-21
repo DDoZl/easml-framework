@@ -43,6 +43,10 @@ class Combate:
         self.analizado = False
         self.terminado: str | None = None  # None | "victoria" | "derrota" | "captura" | "huida"
         self.bitacora: list[str] = []
+        # Presupuesto de respuesta: cada acción del jugador cuesta 1; al
+        # agotarlo sin neutralizar al bicho, la ventana se cierra (derrota).
+        self.presupuesto_max = 6
+        self.presupuesto = self.presupuesto_max
 
     @property
     def heroe_hp(self) -> int:
@@ -52,8 +56,34 @@ class Combate:
     def _registrar(self, linea: str) -> None:
         self.bitacora.append(linea)
 
+    def telemetria(self) -> dict:
+        """Estado vivo de la amenaza para la UI (presión visible del bicho)."""
+        sanos, total = self._medir()
+        ruido = min(100, self.turno * 15 + max(0, 100 - self.enemigo_hp) // 4)
+        return {
+            "archivos": total - sanos,
+            "total": total,
+            "persistencia": self.enemigo_hp > 20 and self.turno >= 1,
+            "ruido": ruido,
+            "turno": self.turno,
+            "presupuesto": self.presupuesto,
+            "presupuesto_max": self.presupuesto_max,
+        }
+
+    def _consumir_accion(self) -> bool:
+        """Cobra 1 de presupuesto; False si el combate ya no admite acciones."""
+        if self.terminado is not None:
+            return False
+        if self.presupuesto <= 0:
+            self._chequear_fin()
+            return False
+        self.presupuesto -= 1
+        return True
+
     def atacar(self, ejecutar_defensa) -> int:
-        """Ejecuta la defensa real. Daño 25 si restaura, 5 si no."""
+        """Ejecuta la defensa real. Daño 25 si restaura, 5 si no. Cuesta 1 acción."""
+        if not self._consumir_accion():
+            return 0
         sanos_antes, _t = self._medir()
         ok = ejecutar_defensa()
         sanos_despues, _t = self._medir()
@@ -68,7 +98,9 @@ class Combate:
         return dano
 
     def analizar(self) -> str:
-        """Escanea la arena (gratis 1 vez por combate con bonus)."""
+        """Escanea la arena y revela la debilidad. Cuesta 1 acción (trade-off)."""
+        if not self._consumir_accion():
+            return "[ANALIZAR] Sin presupuesto: la ventana de respuesta se cerró."
         sanos, total = self._medir()
         bonus = ""
         if not self.analizado:
@@ -78,10 +110,13 @@ class Combate:
         texto = (f"[ANALIZAR] Integridad {sanos}/{total}. "
                  f"Debilidad: {pista}{bonus}")
         self._registrar(texto)
+        self._chequear_fin()
         return texto
 
     def parchar(self, ejecutar_setup) -> int:
-        """Re-despliega samples sanos. Cura héroe, -10 al enemigo."""
+        """Re-despliega samples sanos. Cura héroe, -10 al enemigo. Cuesta 1 acción."""
+        if not self._consumir_accion():
+            return self.heroe_hp
         ejecutar_setup()
         self.enemigo_hp = max(0, self.enemigo_hp - 10)
         self._registrar("[PARCHEAR] Arena restaurada desde samples: -10 HP rival.")
@@ -89,9 +124,11 @@ class Combate:
         return self.heroe_hp
 
     def capturar(self) -> bool:
-        """Solo con rival <20% HP y héroe >=50%. Éxito 70%."""
+        """Solo con rival <20% HP y héroe >=50%. Éxito 70%. Cuesta 1 acción."""
         if self.enemigo_hp >= 20 or self.heroe_hp < 50:
             self._registrar("[CAPTURAR] Falló: debilítalo bajo 20% y mantén tu integridad sobre 50%.")
+            return False
+        if not self._consumir_accion():
             return False
         exito = self.rng.random() < 0.70
         if exito:
@@ -99,6 +136,7 @@ class Combate:
             self._registrar("[CAPTURAR] Purificado: el bicho se une como SOMBRA.")
         else:
             self._registrar("[CAPTURAR] Se resistió... sigue debilitándolo.")
+            self._chequear_fin()
         return exito
 
     def turno_enemigo(self, ejecutar_amenaza) -> None:
@@ -113,6 +151,11 @@ class Combate:
             self._registrar("[DERROTA] Arena totalmente corrupta. Resetea y reintenta.")
 
     def _chequear_fin(self) -> None:
-        if self.enemigo_hp <= 0 and not self.terminado:
+        if self.terminado:
+            return
+        if self.enemigo_hp <= 0:
             self.terminado = "victoria"
             self._registrar("[VICTORIA] Bicho neutralizado. Reclama tu minijefe en JUEGO.")
+        elif self.presupuesto <= 0:
+            self.terminado = "derrota"
+            self._registrar("[DERROTA] Presupuesto agotado: la ventana de respuesta se cerró y el bicho escapó.")

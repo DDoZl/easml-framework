@@ -12,7 +12,11 @@
     "sombra": {"type": "array", "items": {"type": "string"}},
     "panteon": {"type": "object"},
     "dlc": {"type": "boolean"},
-    "anim": {"type": "boolean"}
+    "anim": {"type": "boolean"},
+    "sonido": {"type": "boolean"},
+    "ui_scale": {"type": "number", "minimum": 0.85, "maximum": 1.35},
+    "pantalla_completa": {"type": "boolean"},
+    "penalizacion": {"type": "integer", "minimum": 0}
   },
   "additionalProperties": true
 }

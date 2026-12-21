@@ -13,6 +13,7 @@ from tkinter import ttk
 
 from app.adaptadores.tk import markdown as md
 from app.adaptadores.tk import theme as T
+from app.adaptadores.tk.scrollbar import CyberScrollbar
 from app.aplicacion.servicios import ServicioLaboratorio
 from app.dominio.progreso import ProgresoCampania
 from modulos.common.paths import base_recursos
@@ -32,16 +33,19 @@ def titulo(parent, texto: str) -> tk.Label:
 
 def tarjeta(parent, expandir: bool = False) -> tk.Frame:
     fr = tk.Frame(parent, bg=T.BG_CARD, highlightbackground=T.BORDE,
-                  highlightthickness=1, padx=12, pady=10)
+                  highlightthickness=1, padx=T.escalar(12), pady=T.escalar(10))
     fr.pack(fill="x", pady=4, expand=expandir)
     return fr
 
 
 def etiqueta(parent, texto: str, fg: str = T.TEXTO, size: int = 12,
              bold: bool = False, **kw) -> tk.Label:
+    wraplength = kw.pop("wraplength", 0)
+    if wraplength:
+        wraplength = int(wraplength * T.escala_ui())
     lbl = tk.Label(parent, text=texto, font=T.fuente(size, bold), fg=fg,
                    bg=kw.pop("bg", parent.cget("bg")), anchor=kw.pop("anchor", "w"),
-                   justify="left", wraplength=kw.pop("wraplength", 0), **kw)
+                   justify="left", wraplength=wraplength, **kw)
     return lbl
 
 
@@ -51,8 +55,205 @@ def boton(parent, texto: str, handler, fg: str = T.TEXTO, bg: str = T.BG_PANEL,
                   activebackground=T.BG_HOVER, activeforeground=T.TEXTO,
                   relief="flat", cursor="hand2",
                   command=(lambda: handler()) if handler else None)
-    b.pack(side=pack_kw.pop("side", "left"), padx=3, pady=3, **pack_kw)
+    b.pack(side=pack_kw.pop("side", "left"),
+           padx=pack_kw.pop("padx", T.escalar(3)),
+           pady=pack_kw.pop("pady", T.escalar(3)), **pack_kw)
     return b
+
+
+def pintar_activa(botones: list[tk.Button], idx: int) -> None:
+    """Pinta el botón activo de una lista de menú (foco único, sin doble borde).
+
+    El botón principal (`_principal`) queda cian siempre; el activo suma
+    borde claro. Los secundarios activos se elevan sobre el panel.
+    """
+    for i, b in enumerate(botones):
+        if not b.winfo_exists():
+            continue
+        activo = i == idx
+        if getattr(b, "_principal", False):
+            b.config(bg=T.ACCENT, fg=T.TEXTO_SOBRE_NEON,
+                     highlightthickness=2,
+                     highlightbackground=T.TEXTO if activo else T.ACCENT)
+        elif activo:
+            b.config(bg=T.ROJO if getattr(b, "_danger", False) else T.BG_HOVER,
+                     fg=T.TEXTO, highlightthickness=2,
+                     highlightbackground=T.ACCENT)
+        else:
+            b.config(bg=T.PANEL_ELEVADO,
+                     fg=T.ROJO if getattr(b, "_danger", False) else T.MORADO,
+                     highlightthickness=2, highlightbackground=T.BORDE)
+
+
+def _panel_modal(root):
+    """Overlay modal dentro de la ventana principal (sin Toplevel extra).
+
+    Estilo SPA: un Frame centrado sobre el contenido actual; el grab lo
+    pone `main` sobre este widget. Devuelve el propio panel.
+    """
+    return tk.Frame(root, bg=T.PANEL_ELEVADO, highlightthickness=2,
+                    highlightbackground=T.BORDE_CIAN,
+                    padx=T.escalar(22), pady=T.escalar(18))
+
+
+def _boton_modal(parent, texto: str, comando, principal: bool = False,
+                 danger: bool = False) -> tk.Button:
+    b = tk.Button(parent, text=texto, command=comando, width=16,
+                  font=T.fuente(12, True), relief="flat", cursor="hand2",
+                  padx=T.escalar(10), pady=T.escalar(6))
+    b._principal = principal  # type: ignore[attr-defined]
+    b._danger = danger  # type: ignore[attr-defined]
+    return b
+
+
+def vista_modal_salir(root, on_confirmar=None, on_cancelar=None):
+    """Confirmación de salida. Devuelve (overlay, [CANCELAR, SALIR])."""
+    panel = _panel_modal(root)
+    etiqueta(panel, "¿SALIR DE EASML?", fg=T.TEXTO, size=18, bold=True,
+             bg=T.PANEL_ELEVADO, anchor="center").pack(pady=(0, 6))
+    etiqueta(panel, "El progreso se guarda automáticamente.",
+             fg=T.TEXTO_DIM, size=12, bg=T.PANEL_ELEVADO,
+             anchor="center").pack(pady=(0, 16))
+    fila = tk.Frame(panel, bg=T.PANEL_ELEVADO)
+    fila.pack()
+    cancelar = _boton_modal(fila, "CANCELAR", on_cancelar)
+    cancelar.pack(side="left", padx=T.escalar(6))
+    salir = _boton_modal(fila, "SALIR", on_confirmar, danger=True)
+    salir.pack(side="left", padx=T.escalar(6))
+    panel.place(relx=0.5, rely=0.5, anchor="center")
+    return panel, [cancelar, salir]
+
+
+def vista_modal_opciones(root, prog: ProgresoCampania, on_sonido=None,
+                         on_escala=None, on_completa=None, on_anim=None,
+                         on_cerrar=None, con_admin: bool = False,
+                         pagina_inicial: int = 0, on_reset_arena=None,
+                         on_reset_progreso=None, rutas: dict | None = None,
+                         on_cambiar_pagina=None):
+    """Modal único de ajustes, paginado si tiene administración del lab.
+
+    Páginas: 0=Preferencias (sonido, escala UI global, pantalla completa,
+    animaciones) y 1=Laboratorio (resets y rutas), esta última solo con
+    `con_admin=True`. Devuelve (overlay, botones de la página inicial,
+    botones por página). Cada toggle se actualiza con el valor que
+    devuelve su callback.
+    """
+    panel = _panel_modal(root)
+    etiqueta(panel, "OPCIONES", fg=T.ACCENT, size=18, bold=True,
+             bg=T.PANEL_ELEVADO, anchor="center").pack(pady=(0, 12))
+
+    # Pestañas de paginación (solo con admin) + contenedor de páginas.
+    tab_pref = tab_lab = lbl_indicador = None
+    if con_admin:
+        fila_tabs = tk.Frame(panel, bg=T.PANEL_ELEVADO)
+        fila_tabs.pack(fill="x", pady=(0, T.escalar(8)))
+        tab_pref = _boton_modal(fila_tabs, "PREFERENCIAS", lambda: _mostrar(0))
+        tab_pref.pack(side="left", padx=(0, T.escalar(6)))
+        tab_lab = _boton_modal(fila_tabs, "LABORATORIO", lambda: _mostrar(1))
+        tab_lab.pack(side="left")
+        lbl_indicador = etiqueta(fila_tabs, "1/2", fg=T.TEXTO_DIM,
+                                 bg=T.PANEL_ELEVADO)
+        lbl_indicador.pack(side="right")
+
+    contenedor = tk.Frame(panel, bg=T.PANEL_ELEVADO)
+    contenedor.pack(fill="x")
+    pagina1 = tk.Frame(contenedor, bg=T.PANEL_ELEVADO)
+    paginas_frames = [pagina1]
+    pagina2 = None
+    if con_admin:
+        pagina2 = tk.Frame(contenedor, bg=T.PANEL_ELEVADO)
+        paginas_frames.append(pagina2)
+
+    def fila_toggle(texto: str, activo: bool, comando, padre):
+        fila = tk.Frame(padre, bg=T.PANEL_ELEVADO)
+        fila.pack(fill="x", pady=T.escalar(3))
+        etiqueta(fila, texto, bg=T.PANEL_ELEVADO).pack(side="left", anchor="w")
+        b = _boton_modal(fila, "ON" if activo else "OFF", None)
+        b.pack(side="right")
+
+        def _al_pulsar(b=b, comando=comando):
+            if comando:
+                nuevo = comando()
+                b.config(text="ON" if nuevo else "OFF")
+
+        b.config(command=_al_pulsar)
+        return b
+
+    b_sonido = fila_toggle("SONIDO", prog.sonido, on_sonido, pagina1)
+
+    fila_esc = tk.Frame(pagina1, bg=T.PANEL_ELEVADO)
+    fila_esc.pack(fill="x", pady=T.escalar(3))
+    etiqueta(fila_esc, "ESCALA UI", bg=T.PANEL_ELEVADO).pack(side="left", anchor="w")
+    lbl_valor = etiqueta(fila_esc, f"{round(prog.ui_scale * 100)}%",
+                         bg=T.PANEL_ELEVADO, bold=True)
+    lbl_valor.pack(side="right", padx=T.escalar(6))
+
+    def _escala(delta: float):
+        def _cb():
+            if on_escala:
+                nuevo = on_escala(delta)
+                lbl_valor.config(text=f"{round(nuevo * 100)}%")
+        return _cb
+
+    b_menos = _boton_modal(fila_esc, "−", _escala(-0.05))
+    b_menos.config(width=3)
+    b_menos.pack(side="right")
+    b_mas = _boton_modal(fila_esc, "+", _escala(0.05))
+    b_mas.config(width=3)
+    b_mas.pack(side="right", padx=(0, T.escalar(4)))
+
+    b_completa = fila_toggle("PANTALLA COMPLETA", prog.pantalla_completa,
+                             on_completa, pagina1)
+    b_anim = fila_toggle("ANIMACIONES", prog.anim, on_anim, pagina1)
+
+    b_reset_arena = b_reset_progreso = None
+    if con_admin and pagina2 is not None:
+        etiqueta(pagina2, "Administración del laboratorio", fg=T.TEXTO_DIM,
+                 bg=T.PANEL_ELEVADO).pack(anchor="w", pady=(0, T.escalar(6)))
+        fila_resets = tk.Frame(pagina2, bg=T.PANEL_ELEVADO)
+        fila_resets.pack(fill="x", pady=T.escalar(3))
+        b_reset_arena = _boton_modal(fila_resets, "RESET ARENA", on_reset_arena)
+        b_reset_arena.pack(side="left", padx=(0, T.escalar(6)))
+        b_reset_progreso = _boton_modal(fila_resets, "RESET PROGRESO",
+                                        on_reset_progreso, danger=True)
+        b_reset_progreso.pack(side="left")
+        if rutas:
+            etiqueta(pagina2, "RUTAS ACTIVAS", fg=T.TEXTO_DIM, size=11,
+                     bg=T.PANEL_ELEVADO).pack(anchor="w", pady=(T.escalar(10), 2))
+            for clave in ("lab_dir", "logs_dir", "samples_dir"):
+                if clave in rutas:
+                    etiqueta(pagina2, f"{clave}: {rutas[clave]}", fg=T.TEXTO_DIM,
+                             size=10, bg=T.PANEL_ELEVADO,
+                             wraplength=900).pack(fill="x", anchor="w")
+
+    cerrar = _boton_modal(panel, "CERRAR", on_cerrar, principal=True)
+    cerrar.pack(pady=(T.escalar(12), 0))
+
+    tabs = [tab_pref, tab_lab] if con_admin else []
+    pagina1_botones = [b for b in tabs if b is not None] + [
+        b_sonido, b_menos, b_mas, b_completa, b_anim, cerrar]
+    botones_por_pagina = [pagina1_botones]
+    if con_admin:
+        pagina2_botones = [b for b in tabs if b is not None] + [
+            b for b in (b_reset_arena, b_reset_progreso) if b is not None] + [cerrar]
+        botones_por_pagina.append(pagina2_botones)
+
+    construyendo = [True]
+
+    def _mostrar(idx: int) -> None:
+        for f in paginas_frames:
+            f.pack_forget()
+        paginas_frames[idx].pack(fill="x")
+        if lbl_indicador is not None:
+            lbl_indicador.config(text=f"{idx + 1}/{len(paginas_frames)}")
+        if not construyendo[0] and on_cambiar_pagina is not None:
+            on_cambiar_pagina(idx, botones_por_pagina[idx])
+
+    inicial = pagina_inicial if 0 <= pagina_inicial < len(paginas_frames) else 0
+    _mostrar(inicial)
+    construyendo[0] = False
+    panel.place(relx=0.5, rely=0.5, anchor="center")
+    return panel, botones_por_pagina[inicial], botones_por_pagina
 
 
 def foto(parent: tk.Widget, ruta_relativa: str, objetivo: int = 28) -> tk.Label:
@@ -164,21 +365,26 @@ def vista_guia(parent, markdown_texto: str) -> None:
     secciones = md.extraer_secciones(markdown_texto)
     frame = tk.Frame(parent, bg=T.BG_CARD)
     frame.pack(fill="both", expand=True)
+    scroll_lista = CyberScrollbar(frame)
     lista = tk.Listbox(frame, width=30, bg=T.BG_PANEL, fg=T.TEXTO,
                        font=T.fuente(11), selectbackground=T.BG_HOVER,
                        selectforeground=T.TEXTO, activestyle="none",
-                       highlightthickness=0)
+                       highlightthickness=0, yscrollcommand=scroll_lista.set)
     lista.pack(side="left", fill="y", padx=(0, 6))
+    scroll_lista.pack(side="left", fill="y")
     for titulo_sec, _cuerpo in secciones:
         lista.insert("end", titulo_sec)
-    scroll = tk.Scrollbar(frame, orient="vertical")
+    scroll_lista.fijar_comando(lista.yview)
+    scroll_lista.vincular_objetivo(lista)
+    scroll = CyberScrollbar(frame)
     scroll.pack(side="right", fill="y")
     texto = tk.Text(frame, wrap="word", bg=T.BG_CARD, fg=T.TEXTO,
                     font=T.fuente(12), insertbackground=T.TEXTO,
                     selectbackground=T.BG_HOVER, padx=12, pady=10,
                     yscrollcommand=scroll.set)
     texto.pack(side="left", fill="both", expand=True)
-    scroll.config(command=texto.yview)
+    scroll.fijar_comando(texto.yview)
+    scroll.vincular_objetivo(texto)
 
     def _mostrar(_evento=None):
         indices = lista.curselection()
@@ -226,23 +432,20 @@ def vista_mapa(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
     for slug in servicio.catalogo.modulos_por_mundo()[mundo]:
         m = servicio.modulo(slug)
         mj = prog.minijefe.get(slug, {})
-        bloqueado = not m.core and not prog.dlc
-        if bloqueado:
-            marca, color = "[DLC]", T.TEXTO_DIM
-        elif mj.get("ok"):
+        if mj.get("ok"):
             es_sombra = slug in prog.sombra
             marca = "[SOMBRA]" if es_sombra else "[OK]"
             color = T.MORADO if es_sombra else T.VERDE
+            titulo_fila, salon = f"{marca}  {m.alias}  ({slug})", m.salon
         else:
             marca, color = "[···]", T.TEXTO
+            titulo_fila, salon = f"{marca}  {m.alias}  ({slug})", m.salon
         fila = tarjeta(parent)
-        etiqueta(fila, f"{marca}  {m.alias}  ({slug})", fg=color, bold=True,
+        etiqueta(fila, titulo_fila, fg=color, bold=True,
                  bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
-        etiqueta(fila, m.salon, fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(side="left")
-        b = boton(fila, "IR", (lambda s=slug: on_capitulo(s)) if on_capitulo else None,
-                  fg=T.ACCENT, side="right")
-        if bloqueado:
-            b.config(state="disabled")
+        etiqueta(fila, salon, fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(side="left")
+        boton(fila, "IR", (lambda s=slug: on_capitulo(s)) if on_capitulo else None,
+              fg=T.ACCENT, side="right")
 
 
 def vista_jefes(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
@@ -282,47 +485,11 @@ def vista_jefes(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
                  bg=T.BG_CARD).pack(anchor="w")
 
 
-def vista_ajustes(parent, servicio: ServicioLaboratorio, prog: ProgresoCampania,
-                  on_dlc=None, on_anim=None, on_reset_arena=None,
-                  on_reset_progreso=None) -> None:
-    limpiar(parent)
-    titulo(parent, "AJUSTES")
-    card = tarjeta(parent)
-    var_dlc = tk.BooleanVar(master=parent, value=prog.dlc)
-    fila = tk.Frame(card, bg=T.BG_CARD)
-    fila.pack(fill="x")
-    etiqueta(fila, "Módulos avanzados (DLC)", bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
-    tk.Checkbutton(fila, variable=var_dlc, bg=T.BG_CARD, fg=T.TEXTO,
-                   activebackground=T.BG_CARD, selectcolor=T.BG_PANEL,
-                   command=lambda: on_dlc(var_dlc.get()) if on_dlc else None).pack(side="right")
-    etiqueta(card, "Desbloquea los 8 capítulos difíciles incluidos en el exe. "
-                   "Pueden generar más alertas en Defender.",
-             fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD, wraplength=900).pack(fill="x", pady=(4, 8))
-    var_anim = tk.BooleanVar(master=parent, value=prog.anim)
-    fila2 = tk.Frame(card, bg=T.BG_CARD)
-    fila2.pack(fill="x")
-    etiqueta(fila2, "Animaciones", bg=T.BG_CARD).pack(side="left", expand=True, anchor="w")
-    tk.Checkbutton(fila2, variable=var_anim, bg=T.BG_CARD,
-                   activebackground=T.BG_CARD, selectcolor=T.BG_PANEL,
-                   command=lambda: on_anim(var_anim.get()) if on_anim else None).pack(side="right")
-
-    fila = tarjeta(parent)
-    b1 = boton(fila, "RESET ARENA", on_reset_arena, fg=T.VERDE)
-    b1.pack(side="left", expand=True, fill="x", padx=4)
-    b2 = boton(fila, "RESET PROGRESO", on_reset_progreso, fg=T.ROJO)
-    b2.pack(side="left", expand=True, fill="x", padx=4)
-
-    rutas = servicio.lab.rutas()
-    card = tarjeta(parent)
-    etiqueta(card, "RUTAS ACTIVAS", fg=T.TEXTO_DIM, size=11, bg=T.BG_CARD).pack(anchor="w")
-    etiqueta(card, f"arena: {rutas['lab_dir']}", size=11, bg=T.BG_CARD).pack(anchor="w")
-    etiqueta(card, f"logs:  {rutas['logs_dir']}", size=11, bg=T.BG_CARD).pack(anchor="w")
-
-
 def vista_combate(parent, servicio: ServicioLaboratorio, slug: str,
                   heroe_hp: int, enemigo_hp: int, bitacora: list[str],
                   terminado: str | None, on_atacar=None, on_analizar=None,
-                  on_parchar=None, on_capturar=None) -> None:
+                  on_parchar=None, on_capturar=None,
+                  telemetria: dict | None = None) -> None:
     limpiar(parent)
     m = servicio.modulo(slug)
     titulo(parent, f"COMBATE: {m.alias} ({slug})")
@@ -342,7 +509,20 @@ def vista_combate(parent, servicio: ServicioLaboratorio, slug: str,
     ttk.Progressbar(card, value=max(0, min(100, heroe_hp)), maximum=100,
                     style="Heroe.Horizontal.TProgressbar").pack(fill="x", pady=2)
 
-    fin = terminado is not None
+    if telemetria:
+        card = tarjeta(parent)
+        etiqueta(card,
+                 f"TELEMETRÍA · TURNO {telemetria['turno']} · ACCIONES "
+                 f"{telemetria['presupuesto']}/{telemetria['presupuesto_max']}",
+                 fg=T.AMARILLO, bold=True, bg=T.BG_CARD).pack(anchor="w")
+        etiqueta(card,
+                 f"Archivos comprometidos: {telemetria['archivos']}/{telemetria['total']} · "
+                 f"Persistencia activa: {'SÍ' if telemetria['persistencia'] else 'no'} · "
+                 f"Ruido de red: {telemetria['ruido']}%",
+                 fg=T.TEXTO_DIM, bg=T.BG_CARD, wraplength=900).pack(fill="x", pady=(2, 0))
+
+    sin_presupuesto = bool(telemetria and telemetria["presupuesto"] <= 0)
+    fin = terminado is not None or sin_presupuesto
     fila = tk.Frame(parent, bg=T.BG)
     fila.pack(fill="x", pady=6)
     b = boton(fila, "ATACAR", on_atacar, fg=T.TEXTO_SOBRE_NEON, bg=T.ROJO)
@@ -367,20 +547,53 @@ def vista_combate(parent, servicio: ServicioLaboratorio, slug: str,
 
 
 def vista_portada(parent, servicio: ServicioLaboratorio, siguiente: str,
-                  on_jugar=None, on_como=None) -> None:
+                  on_jugar=None, on_como=None, on_opciones=None,
+                  on_salir=None) -> list[tk.Button]:
+    """Portada sobre `EasmlBgCanvas`: panel central glass simulado.
+
+    `parent` es el Canvas de fondo (ver `fondo.py`): el panel va con
+    `place` y se re-crea en cada visita sin tocar la imagen de fondo.
+    Devuelve los botones en orden de navegación (foco ↑↓/Tab).
+    """
     limpiar(parent)
-    parent.config(bg=T.BG)
     m = servicio.modulo(siguiente)
-    tk.Frame(parent, bg=T.BG).pack(expand=True)
-    etiqueta(parent, "EASML", fg=T.ACCENT, size=64, bold=True, bg=T.BG,
-             anchor="center").pack()
-    etiqueta(parent, "LABORATORIO-JUEGO EDUCATIVO DE CIBERSEGURIDAD",
-             fg=T.TEXTO_DIM, size=14, bg=T.BG, anchor="center").pack()
-    etiqueta(parent, "100% simulado: nada sale de directorio_pruebas/",
-             fg=T.AMARILLO, size=13, bg=T.BG, anchor="center").pack(pady=(6, 18))
-    boton(parent, f"JUGAR: {m.alias}", on_jugar, fg=T.TEXTO_SOBRE_NEON,
-          bg=T.ACCENT, side="top")
-    boton(parent, "CÓMO JUGAR", on_como, fg=T.MORADO, side="top")
-    tk.Frame(parent, bg=T.BG).pack(expand=True)
-    etiqueta(parent, "v1.0.1B — laboratorio-juego educativo de ciberseguridad",
-             fg=T.TEXTO_DIM, size=11, bg=T.BG, anchor="center").pack()
+    panel = tk.Frame(parent, bg=T.PANEL_ELEVADO, highlightthickness=2,
+                     highlightbackground=T.BORDE_CIAN,
+                     padx=T.escalar(56), pady=T.escalar(40))
+    panel.place(relx=0.5, rely=0.5, anchor="center")
+    etiqueta(panel, "EASML", fg=T.ACCENT, size=64, bold=True,
+             bg=T.PANEL_ELEVADO, anchor="center").pack()
+    etiqueta(panel, "LABORATORIO-JUEGO EDUCATIVO DE CIBERSEGURIDAD",
+             fg=T.TEXTO_DIM, size=14, bg=T.PANEL_ELEVADO, anchor="center").pack()
+    etiqueta(panel, "100% simulado: nada sale de directorio_pruebas/",
+             fg=T.AMARILLO, size=13, bg=T.PANEL_ELEVADO,
+             anchor="center").pack(pady=(6, 18))
+    def boton_portada(texto, comando, principal=False):
+        # Mismo ancho/alto para los cuatro: `width=` en caracteres varía con
+        # la fuente (el CTA se veía más ancho), así que se iguala con fill="x".
+        b = tk.Button(panel, text=texto, command=comando,
+                      fg=T.TEXTO_SOBRE_NEON if principal else T.MORADO,
+                      bg=T.ACCENT if principal else T.PANEL_ELEVADO,
+                      font=T.fuente(13, True),
+                      relief="flat", cursor="hand2",
+                      padx=T.escalar(22), pady=T.escalar(9),
+                      highlightthickness=2,
+                      highlightbackground=T.MORADO)
+        b._principal = principal  # type: ignore[attr-defined]
+        b._danger = False  # type: ignore[attr-defined]
+        b.pack(fill="x", pady=(0, T.escalar(10)))
+        return b
+
+    botones = [
+        boton_portada(f"JUGAR: {m.alias}", on_jugar, principal=True),
+        boton_portada("CÓMO JUGAR", on_como),
+        boton_portada("OPCIONES", on_opciones),
+        boton_portada("SALIR", on_salir),
+    ]
+    pie = "v1.0.1B"
+    if hasattr(parent, "fijar_pie"):
+        parent.fijar_pie(pie)
+    else:  # parent genérico (tests): pie como etiqueta inferior
+        etiqueta(parent, pie, fg=T.TEXTO_DIM, size=11,
+                 anchor="center").pack(side="bottom", pady=8)
+    return botones

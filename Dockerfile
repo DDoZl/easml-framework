@@ -23,10 +23,10 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Dependencias de runtime (hoy: ninguna, solo stdlib) + herramientas de dev
+# Dependencias de runtime (Pillow) + herramientas de dev
 # (empaquetado/lint/análisis), que NO forman parte del runtime de la app.
 COPY requirements.txt ./
-RUN pip install -r requirements.txt pyinstaller ruff bandit pillow
+RUN pip install -r requirements.txt pyinstaller ruff bandit
 
 COPY . .
 

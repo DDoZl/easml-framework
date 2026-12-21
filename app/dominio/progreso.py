@@ -18,6 +18,10 @@ class ProgresoCampania:
     panteon: dict = field(default_factory=dict)    # mundo CIA -> True (avalancha)
     dlc: bool = False
     anim: bool = True
+    sonido: bool = True            # preferencia; el motor llega con assets públicos
+    ui_scale: float = 1.0          # escala global de UI (theme la clampa 0.85–1.35)
+    pantalla_completa: bool = False
+    penalizacion: int = 0          # puntos CIS perdidos limpiando tarde/mal
     version: int = 1
 
     # ── Serialización (forma del contrato v1) ──────────────────────────
@@ -31,6 +35,10 @@ class ProgresoCampania:
             "panteon": self.panteon,
             "dlc": self.dlc,
             "anim": self.anim,
+            "sonido": self.sonido,
+            "ui_scale": self.ui_scale,
+            "pantalla_completa": self.pantalla_completa,
+            "penalizacion": self.penalizacion,
         }
 
     @classmethod
@@ -38,7 +46,8 @@ class ProgresoCampania:
         p = cls()
         if isinstance(data, dict):
             for campo in ("escenas", "minijefe", "megajefe", "sombra",
-                          "panteon", "dlc", "anim", "version"):
+                          "panteon", "dlc", "anim", "sonido", "ui_scale",
+                          "pantalla_completa", "penalizacion", "version"):
                 if campo in data:
                     setattr(p, campo, data[campo])
         return p

@@ -47,6 +47,27 @@ class ProgresoTests(unittest.TestCase):
         p2 = repo.cargar()
         self.assertEqual(p2.escenas, {})
 
+    def test_ajustes_defaults_y_roundtrip(self):
+        from app.dominio.progreso import ProgresoCampania
+
+        p = ProgresoCampania()
+        self.assertTrue(p.sonido)
+        self.assertEqual(p.ui_scale, 1.0)
+        self.assertFalse(p.pantalla_completa)
+        self.assertEqual(p.penalizacion, 0)
+        # Archivo viejo sin los campos nuevos: defaults, sin romper v1.
+        viejo = ProgresoCampania.desde_dict({"version": 1, "escenas": {}})
+        self.assertTrue(viejo.sonido)
+        self.assertEqual(viejo.ui_scale, 1.0)
+        self.assertFalse(viejo.pantalla_completa)
+        p.sonido, p.ui_scale, p.pantalla_completa = False, 1.2, True
+        p.penalizacion = 30
+        p2 = ProgresoCampania.desde_dict(p.a_dict())
+        self.assertFalse(p2.sonido)
+        self.assertEqual(p2.ui_scale, 1.2)
+        self.assertTrue(p2.pantalla_completa)
+        self.assertEqual(p2.penalizacion, 30)
+
     def test_siguiente_capitulo(self):
         from app.adaptadores.catalogo_json import cargar_catalogo
         from app.dominio.progreso import ProgresoCampania

@@ -70,6 +70,22 @@ class CombateTests(unittest.TestCase):
         self.assertTrue(c2.capturar())
         self.assertEqual(c2.terminado, "captura")
 
+    def test_presupuesto_y_telemetria(self):
+        c = self._combate()
+        t0 = c.telemetria()
+        self.assertEqual(t0["archivos"], 0)
+        self.assertFalse(t0["persistencia"])
+        self.assertEqual(t0["presupuesto"], 6)
+        c.turno_enemigo(lambda: None)
+        t1 = c.telemetria()
+        self.assertTrue(t1["persistencia"])
+        self.assertGreaterEqual(t1["ruido"], 15)
+        for _ in range(6):
+            c.analizar()
+        self.assertEqual(c.presupuesto, 0)
+        self.assertEqual(c.terminado, "derrota")
+        self.assertEqual(c.atacar(lambda: True), 0)
+
     def test_derrota_con_arena_destruida(self):
         c = self._combate()
 

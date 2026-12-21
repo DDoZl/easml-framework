@@ -1,4 +1,6 @@
-# Sin dependencias de runtime: la GUI es Tkinter (stdlib de Python).
+# Dependencia de runtime: Pillow (pre-renderizado del fondo de la portada
+# en app/adaptadores/tk/fondo.py). El resto de la GUI es Tkinter (stdlib).
+Pillow
 # En Linux hace falta el paquete del sistema que provee Tk
 # (verificar con: python -c "import tkinter").
 # Para empaquetar se instala aparte: pip install pyinstaller

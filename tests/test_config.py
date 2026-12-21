@@ -42,7 +42,7 @@ class ConfigJuegoTests(unittest.TestCase):
             self.assertIn(m.era, ("oxido", "cinta", "neon", "nube"))
             self.assertIn(m.dificultad, (1, 2, 3))
             self.assertTrue(m.salon)
-        self.assertEqual(_catalogo().por_slug("trojan").alias, "EISENHORSE")
+        self.assertEqual(_catalogo().por_slug("trojan").alias, "ZEUS")
 
     def test_defensa_existe_en_disco(self):
         for m in _catalogo().modulos:

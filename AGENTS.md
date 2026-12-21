@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Laboratorio educativo de malware: 14 módulos independientes (simulación +
-defensa + README) en Python, GUI **Tkinter** (solo stdlib) lanzada con
+defensa + README) en Python, GUI **Tkinter** (+ Pillow para el fondo de la
+portada) lanzada con
 `python -m app`, la documentación vive en la [GitHub Wiki](https://github.com/DDoZl/easml-framework/wiki). Repo políglota a futuro: Python es
 la incubadora de funcionalidades nuevas; TS/Rust/etc. entran por los puertos
 de `contracts/v1/` solo con motivo (UI, memoria/seguridad, rendimiento).
@@ -12,8 +13,9 @@ de `contracts/v1/` solo con motivo (UI, memoria/seguridad, rendimiento).
 python -m app                          # GUI Tkinter (sin display: xvfb-run en CI Linux)
 python -m app --help|--clean           # sin importar Tk; --clean no borra el progreso
 python core/lab_setup.py [--clean|--status]   # arena: 12 archivos en directorio_pruebas/
-python -m unittest discover tests      # unittest, NO pytest, sin conteo fijo
+python -m unittest discover tests      # unittest, NO pytest
 python -m unittest tests.test_tk       # ejecutor/tema/quiz sin display; widgets se saltean sin DISPLAY
+python -m unittest tests.test_smoke.TestArchivosExistentes.test_lab_setup_exists  # un solo test
 ruff check app core modulos/common scripts tests   # gate fase 1 (pyproject): solo E9,F821,F822
 python scripts/generar_indice.py --check         # catálogo ↔ disco ↔ diagramas (CI)
 python scripts/generar_indice.py --check-links   # refs HTTP vivas (manual, con red)
@@ -25,7 +27,10 @@ docker run --rm easml-dev xvfb-run -a python -m unittest discover tests
 ```
 
 QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check …` →
-`generar_indice.py --check` → `generar_diagramas.py --check`.
+`generar_indice.py --check` → `generar_diagramas.py --check` (+ `bandit …` de
+`security.yml`). `ruff`/`bandit`/`pyinstaller` no están en
+`requirements.txt`: van aparte (venv) o ya vienen en la imagen Docker.
+`tests.test_chibis` se saltea si falta Pillow.
 
 ## Arquitectura
 
@@ -34,7 +39,11 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
   La fuente de datos es **`data/catalogo.json`** (explícito: slug, script,
   defensa literal, CIA/CIS, URL, metadatos de juego, `runtime`, `protocolo`).
   No derivar nombres de archivos ni duplicar el catálogo en código/tests:
-  `tests/test_smoke.py` lo deriva de ahí.
+  `tests/test_smoke.py` lo deriva de ahí. El JSON se carga vía `Modulo(**raw)`
+  (`app/dominio/catalogo.py`): campo nuevo en JSON/schema exige campo en el
+  dataclass (clave desconocida = `TypeError`); `version: 1` y slug/`num` únicos.
+  Ojo: `tests/test_config.py` sí fija conteos duros (14 módulos, 6 core, la
+  campaña empieza en trojan): un módulo nuevo exige actualizarlos ahí.
 - **`app/` es el paquete de la aplicación**, en capas:
   - `dominio/` puro (sin Tk/disco/procesos): `catalogo.py`, `progreso.py`
     (reglas + estado tipado), `combate.py` (salud inyectada), `quiz.py`.
@@ -42,8 +51,12 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
     `servicios.py` (casos de uso que orquestan los puertos).
   - `adaptadores/` — `disco.py` (rutas/`lab_setup`/progreso JSON v1),
     `proceso.py` (subprocess en dev, `runpy` en congelado; eventos
-    `linea|fin|error`), `catalogo_json.py` y `tk/` (GUI desechable: tema,
-    vistas, diálogo quiz, ventana). `tk/` no contiene reglas de negocio.
+    `linea|fin|error`), `catalogo_json.py`, `fabrica.py` (único cableado:
+    `crear_servicio()` instancia los adaptadores concretos; ni vistas ni
+    servicios los instancian directo) y `tk/` (GUI desechable: `main` ventana,
+    `views` builders, `desafio` diálogo quiz, `markdown` markdown-lite,
+    `fondo` Canvas de portada pre-renderizado en Pillow con debounce en
+    `<Configure>`, `theme`). `tk/` no contiene reglas de negocio.
 - **`core/`**: `lab_setup.py` (único generador de la arena; su
   `GENERATOR_MAP` lo reutiliza el adaptador de disco) y `base_module.py`
   (ABCs `BaseThreat`/`BaseDefense`; hoy solo ransomware y wiper las usan).
@@ -53,11 +66,15 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
   Módulo = carpeta **sin prefijo numérico** + `{slug}.py` + defensa con nombre
   propio + `README.md`. El número vive en `data/catalogo.json`, no en disco.
 - **`modulos/common/`**: `paths.py` (única fuente de rutas: independiente del
-  cwd, `EASML_HOME` redirige en tests, congelado ≠ dev), `salida.py`,
+  cwd; `EASML_HOME` redirige en tests solo si el directorio ya existe, y en
+  congelado se ignora —manda el dir. del ejecutable—; ojo: si el árbol de
+  `start` (p. ej. el repo, vía `lab_setup`) ya contiene `directorio_pruebas/`,
+  ese `start` manda sobre `EASML_HOME`: los tests sandbox necesitan la arena
+  del repo ausente), `salida.py`,
   `archivos.py`, `generators.py`, `runtime.py` (protocolo de scripts:
   `--help/--clean`, códigos, `EASML_RITMO=0` para tests). `utils.py` es la
   **fachada compatible** que re-exporta los nombres históricos (`LOG_LINES`,
-  `log`, `banner`, `write_log`, …) — los 28 scripts importan desde ahí.
+  `log`, `banner`, `write_log`, …) — los scripts importan desde ahí.
   La migración al runtime es gradual: pilotos ransomware/keylogger; el resto
   conserva su `main()` propio hasta tocarlo.
 
@@ -74,12 +91,30 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
   Cero rutas relativas al repo fuera de `paths.py`.
 - **Tk**: nunca tocar widgets desde hilos; los eventos del ejecutor vuelven
   por `queue` + `after()`. Guía = `Listbox` de secciones + `Text` nativo
-  (sin motor Markdown; `PhotoImage` no lee JPG, van como marcador).
+  renderizado por el markdown-lite de `tk/markdown.py`; `PhotoImage` no lee
+  JPG: los diagramas van como marcador con su ruta. Foco de menús:
+  `activeIndex` único compartido entre hover y teclado (↑↓/WS/Tab,
+  Enter/Space); SALIR siempre con confirmación. Ajustes de UI persistidos
+  en progreso v1 (`sonido`/`ui_scale`/`pantalla_completa` opcionales);
+  escala global 0.85–1.35 vía `theme.fuente()`/`escalar()` —el fondo
+  Canvas no escala (safe area)—. Scrollbars: siempre `CyberScrollbar`
+  (Canvas en `tk/scrollbar.py`), sin `tk.Scrollbar` ni `bind_all`;
+  thumb oculto cuando todo el contenido cabe. Vista de módulo: barra de
+  fases Setup/Simular/Defensa/Clean con estado/riesgo/acciones (Guía en
+  drawer lateral); combate con presupuesto de acciones y telemetría;
+  Clean real (`lab_setup --clean`) que sin defensa previa deja residuos y
+  suma `penalizacion` CIS al progreso v1. Sidebar: acordeón por mundo
+  (un grupo abierto, sin scroll interno) + único indicador de jefe activo.
+  Ajustes = modal único paginado (Preferencias | Laboratorio) desde
+  portada y sidebar; sin DLC (ningún módulo bloqueado).
 - **Tema** `red_neon`: constantes/hex en `app/adaptadores/tk/theme.py`,
   nombres estables (vistas y tests dependen).
-- **Diagramas:** nada de bloques ` ```mermaid ` en READMEs. Fuente `.mmd` +
-  JPG versionados junto al doc; regenerar con
-  `python scripts/generar_diagramas.py` (requiere `mmdc` + Pillow, manual).
+- **Diagramas:** nada de bloques mermaid inline en READMEs. Fuente `.mmd` +
+  JPG versionados junto al doc. `generar_diagramas.py` sin args re-renderiza
+  desde el `.mmd`; para convertir un bloque mermaid inline a JPG usar
+  `--aplicar` (genera y reemplaza en el README; requiere `mmdc` + Pillow,
+  manual). Diagrama en un módulo nuevo = registrar su slug en
+  `_MODULOS_CON_DIAGRAMA`/`PLAN` del script, o `--check` lo marca sin registrar.
 - **Wiki:** vive en la GitHub Wiki (`easml-framework.wiki`), no en este repo;
   enlaza a `modulos/*/README.md` con URLs blob absolutas (no duplicar);
   requisitos/trazabilidad en `docs/REQUISITOS.md`.
@@ -90,21 +125,30 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
   `fix:`, …) en español.
 - Módulo nuevo = carpeta + 3 archivos + entrada en `data/catalogo.json`;
   seguir [Nuevo-Modulo](https://github.com/DDoZl/easml-framework/wiki/Nuevo-Modulo) en la GitHub Wiki. Sin dependencias entre módulos.
-- Trabajo solo, **trunk-based en `main`**: sin ramas develop/feature.
-  Verificar la suite antes de commit/tag. Tag anotado `v*` dispara
-  `release.yml` (pre-release si lleva `-alpha`/`-beta`).
+- Trabajo solo, **trunk-based en `main`**: trabajar ahí directo, sin crear
+  ramas `feature/*`/`develop` para trabajo nuevo. Verificar la suite antes de
+  commit/tag. Tag anotado `v*` dispara `release.yml` (pre-release si contiene
+  `-alpha`/`-beta` o termina en `B`). Ojo: `ci.yml`/`security.yml` aún
+  disparan ante push/PR a `develop` (existe una rama remota divergida), pero
+  ese no es el flujo de trabajo.
 - **Nueva funcionalidad creativa: primero en Python**, detrás de un puerto.
   Extraer a TS/Rust/otro solo tras estabilizar, con motivo registrado y
   pasando las fixtures de `contracts/v1/`; jamás importar código entre
   lenguajes (solo datos/procesos/JSON).
-- Requisitos: **Python 3.10+ sin dependencias de runtime** (Tk = stdlib; en
-  Linux el paquete `tk` del sistema). Empaquetar: `scripts/build.py`.
+- Requisitos: **Python 3.10+**, única dependencia de runtime **Pillow**
+  (`pip install -r requirements.txt`; pre-render del fondo de portada);
+  Tk = stdlib (en Linux, el paquete `tk` del sistema). Empaquetar:
+  `scripts/build.py`.
 - **Build Linux baseline:** los runners nuevos compilan con AVX y el binario
-  muere con SIGILL en CPUs sin AVX (N4100); por eso CI usa ubuntu-22.04 y
-  existe la imagen dev (`Dockerfile`, Debian bookworm) para builds/tests
-  reproducibles desde cualquier host.
+  muere con SIGILL en CPUs sin AVX (N4100); por eso `release.yml` buildea
+  Linux en `ubuntu-22.04` con el python3 del sistema (sin `setup-python`,
+  cuyo CPython trae AVX). No «modernizar» ese runner sin verificar el binario
+  en CPU sin AVX. La imagen dev (`Dockerfile`, Debian bookworm) da el mismo
+  baseline para builds/tests reproducibles desde cualquier host.
 
 ## Assets
 
-- `assets/modulos/{slug}.png` (+`_sombra` para jefes) versionados; regenerar
-  chibis con `scripts/generar_chibis.py` (Pillow, manual).
+- `assets/modulos/{slug}.png` (+`_sombra` para jefes) versionados, 128×128
+  RGBA; regenerar chibis con `scripts/generar_chibis.py` (Pillow, manual).
+  Ojo: `FICHA` en ese script está hardcodeada por slug (mundo/era): módulo
+  nuevo requiere entrada ahí para que se genere su chibi.

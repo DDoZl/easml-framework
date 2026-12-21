@@ -3,5 +3,5 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
-pip install pyinstaller
+pip install -r requirements.txt pyinstaller
 python scripts/build.py $args
