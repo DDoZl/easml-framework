@@ -53,7 +53,7 @@ El flujo tipico de un gusano de red se describe en los siguientes pasos:
 
 7. **Persistencia** (opcional): Algunos gusanos modifican claves de registro, tareas programadas o scripts de inicio para sobrevivir reinicios.
 
-![Diagrama de amenaza y defensa de worm](img/diagrama.jpg)
+![Diagrama de amenaza y defensa de worm](img/diagrama.svg)
 
 ### Patron de propagacion
 

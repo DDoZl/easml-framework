@@ -1,0 +1,51 @@
+// EASML — Amenaza y defensa de worm
+// Regenerar: dot -Tsvg modulos/worm/img/diagrama.dot -o modulos/worm/img/diagrama.svg
+digraph Worm {
+  graph [
+    rankdir="TB",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="worm — Amenaza y defensa\n",
+    pad=0.35,
+    nodesep=0.32,
+    ranksep=0.42
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.16,0.09"
+  ];
+  edge [
+    color="#6B7280",
+    fontcolor="#374151",
+    fontsize=9.5,
+    fontname="DejaVu Sans",
+    arrowsize=0.7
+  ];
+
+  A [label="Punto de entrada", color="#EA580C", fillcolor="#FFEDD5", fontcolor="#7C2D12"];
+  B [label="Recoleccion de info"];
+  C [label="Escaneo de red"];
+  D [label="Host vulnerable?", shape="diamond", style="filled", color="#EA580C", fillcolor="#FFF7ED", margin="0.05,0.05"];
+  E [label="Explotacion / Autenticacion", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  F [label="Replicacion al host remoto", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  G [label="Ejecucion en nuevo host"];
+
+  A -> B;
+  B -> C;
+  C -> D;
+  D -> C [label="No"];
+  D -> E [label="Si"];
+  E -> F;
+  F -> G;
+  G -> B;
+}

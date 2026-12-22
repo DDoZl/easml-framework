@@ -1,0 +1,52 @@
+// EASML — Principios de diseño
+// Regenerar: dot -Tsvg img/principios-diseno.dot -o img/principios-diseno.svg
+digraph PrincipiosDiseno {
+  graph [
+    rankdir="LR",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="EASML — Principios de diseño\n",
+    pad=0.35,
+    nodesep=0.32,
+    ranksep=0.55
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.18,0.09"
+  ];
+  edge [
+    color="#6B7280",
+    arrowsize=0.7
+  ];
+
+  DRY  [label="DRY\nmodulos/common/ compartido", color="#059669", fillcolor="#D1FAE5"];
+  SAFE [label="SAFE\nsolo en directorio lab", color="#DC2626", fillcolor="#FEE2E2"];
+  EDU  [label="EDU\npaso a paso explicado", color="#2563EB", fillcolor="#DBEAFE"];
+  MOD  [label="MODULAR\n14 modulos independientes", color="#7C3AED", fillcolor="#F3EEFF"];
+
+  SETUP  [label="lab_setup.py unico"];
+  COMMON [label="paths.py, salida.py, archivos.py\nruntime.py, generators.py"];
+  CHECK  [label="verifica archivos de prueba"];
+  CLEAN  [label="Setup reversa todo"];
+  BANNER [label="información en panel GUI"];
+  STEP   [label="eventos linea/fin en consola"];
+  ISOLATE [label="cada modulo autocontenido"];
+
+  DRY -> SETUP;
+  DRY -> COMMON;
+  SAFE -> CHECK;
+  SAFE -> CLEAN;
+  EDU -> BANNER;
+  EDU -> STEP;
+  MOD -> ISOLATE;
+}

@@ -6,7 +6,7 @@ la interfaz (calco de la GUI Tk):
 
     GET  /                                  -> SPA (index.html)
     GET  /api/catalogo                      -> módulos + puerto API de cada uno
-    GET  /api/progreso                      -> progreso v1 (lab_data/progreso.json)
+    GET  /api/progreso                      -> progreso v1 (lab_data/easml.db)
     POST /api/progreso                      -> guarda progreso v1
     POST /api/progreso/reset                -> resetea progreso
     POST /api/arena/reset                   -> core/lab_setup.py --clean
@@ -32,7 +32,9 @@ RAIZ = Path(__file__).resolve().parent.parent
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 
+from app.adaptadores.disco import RepoProgresoSQLite  # noqa: E402
 from app.dominio.combate import DEBILIDADES  # noqa: E402
+from app.dominio.progreso import ProgresoCampania  # noqa: E402
 from app.dominio.quiz import (  # noqa: E402
     CONFIG_DIFICULTADES,
     DESAFIOS_POR_MODULO,
@@ -83,41 +85,24 @@ def _rutas_lab():
         return None
 
 
-def _ruta_progreso() -> Path:
-    rutas = _rutas_lab()
-    if rutas is not None:
-        return Path(rutas["lab_data_dir"]) / "progreso.json"
-    return RAIZ / "lab_data" / "progreso.json"
+_REPO_PROGRESO = RepoProgresoSQLite()
 
 
 def leer_progreso() -> dict:
-    ruta = _ruta_progreso()
     try:
-        with open(ruta, encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, dict):
-            return {**DEFAULT_PROGRESO, **data}
-    except (OSError, json.JSONDecodeError):
-        pass
-    return dict(DEFAULT_PROGRESO)
+        return {**DEFAULT_PROGRESO, **_REPO_PROGRESO.cargar().a_dict()}
+    except Exception:
+        return dict(DEFAULT_PROGRESO)
 
 
 def guardar_progreso(data: dict) -> None:
-    ruta = _ruta_progreso()
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    tmp = ruta.with_suffix(".json.tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-    tmp.replace(ruta)
+    actual = leer_progreso()
+    actual.update(data)
+    _REPO_PROGRESO.guardar(ProgresoCampania.desde_dict(actual))
 
 
 def reset_progreso() -> None:
-    ruta = _ruta_progreso()
-    try:
-        if ruta.is_file():
-            ruta.unlink()
-    except OSError:
-        pass
+    _REPO_PROGRESO.reset()
 
 
 def _existe(ruta: Path) -> bool:
@@ -339,10 +324,8 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 self._json({"detail": "progreso inválido"}, 400)
                 return
-            actual = leer_progreso()
-            actual.update(data)
-            guardar_progreso(actual)
-            self._json(actual)
+            guardar_progreso(data)
+            self._json(leer_progreso())
             return
 
         if path == "/api/progreso/reset":

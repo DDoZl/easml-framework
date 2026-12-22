@@ -167,6 +167,43 @@ _ORIGEN_CSS = """
   .foot a:hover { color: #E6EDF3; }
 """
 
+_ORIGEN_JS = """
+(() => {
+  const valor = document.getElementById("descargas-valor");
+  if (!valor) return;
+  const actualizar = (texto) => {
+    const n = Number.parseInt(texto, 10);
+    if (Number.isFinite(n)) valor.textContent = String(n);
+  };
+  document.addEventListener("click", async (evento) => {
+    const enlace = evento.target instanceof Element
+      ? evento.target.closest("a.btn")
+      : null;
+    if (!enlace) return;
+    if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+    evento.preventDefault();
+    try {
+      const respuesta = await fetch(enlace.href, { cache: "no-store" });
+      if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+      actualizar(respuesta.headers.get("X-EASML-Descargas"));
+      const blob = await respuesta.blob();
+      const url = URL.createObjectURL(blob);
+      const descarga = document.createElement("a");
+      descarga.href = url;
+      descarga.download = decodeURIComponent(
+        new URL(enlace.href).pathname.split("/").pop() || "payload",
+      );
+      document.body.appendChild(descarga);
+      descarga.click();
+      descarga.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (_error) {
+      window.location.href = enlace.href;
+    }
+  });
+})();
+"""
+
 
 def _payloads_manifiesto(puerto):
     """Lista los payloads simulados con tamaño, hash y marcadores."""
@@ -538,7 +575,7 @@ def construir_origen_html(estado, puerto):
       <div class="chips">
         <span class="chip cyan">EN LÍNEA · localhost:{puerto}</span>
         <span class="chip green">100% INOFENSIVO</span>
-        <span class="chip">DESCARGAS SIMULADAS: {manifiesto["descargas"]}</span>
+        <span class="chip" id="chip-descargas" aria-live="polite">DESCARGAS SIMULADAS: <span id="descargas-valor">{manifiesto["descargas"]}</span></span>
       </div>
     </header>
     <div class="aviso">Todo el contenido es texto plano educativo con marcadores didácticos. No hay binarios reales, código ejecutable ni red externa.</div>
@@ -553,6 +590,7 @@ def construir_origen_html(estado, puerto):
       <a href="/api/v1/status">Estado</a>
     </footer>
   </main>
+  <script>{_ORIGEN_JS}</script>
 </body>
 </html>"""
 
@@ -603,6 +641,7 @@ def crear_handler(estado, puerto):
             self._cors()
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
 
@@ -639,6 +678,7 @@ def crear_handler(estado, puerto):
             self._cors()
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
 
@@ -650,7 +690,7 @@ def crear_handler(estado, puerto):
                     "disponibles": list(PAYLOADS_ORIGEN_TROJAN),
                 }, 404)
                 return
-            estado.registrar_descarga_payload()
+            descargas = estado.registrar_descarga_payload()
             body = info["contenido"].encode("utf-8")
             self.send_response(200)
             self._cors()
@@ -660,6 +700,8 @@ def crear_handler(estado, puerto):
             )
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-EASML-Simulacion", "inofensivo")
+            self.send_header("X-EASML-Descargas", str(descargas))
+            self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(body)

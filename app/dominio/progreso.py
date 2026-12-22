@@ -1,9 +1,10 @@
 """Reglas y estado de la campaña (dominio puro).
 
-La persistencia JSON vive en `app.adaptadores.disco` bajo el contrato
-`contracts/v1/progreso.schema.json` (`version: 1`; los archivos sin versión
-se aceptan como v1). La arena y el progreso nunca se tocan entre sí:
-reset de arena no borra progreso y viceversa.
+La persistencia vive en `app.adaptadores.disco` (`lab_data/easml.db`, SQLite
+con schema versionado) y conserva el contrato de serialización
+`contracts/v1/progreso.schema.json` (`version: 1`; los datos sin versión se
+aceptan como v1). La arena y el progreso nunca se tocan entre sí: reset de
+arena no borra progreso y viceversa.
 """
 
 from dataclasses import dataclass, field

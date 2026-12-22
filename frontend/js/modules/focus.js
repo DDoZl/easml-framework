@@ -2,7 +2,8 @@
    Foco de menús — espejo del sistema de foco de tk/main.py
    `activeIndex` único compartido entre hover y teclado:
    ↑↓ / W S / Tab mueven, Enter/Space activan, Escape retrocede.
-   La pintura de estados vive en CSS (.e-foco / .foco-activo).
+   La pintura de estados vive en CSS (.e-foco / foco-activo).
+   El hover no roba foco (solo cambia la selección y suena "navegar").
    =================================================================== */
 
 export class FocusManager {
@@ -32,12 +33,15 @@ export class FocusManager {
         el.addEventListener('mouseenter', () => {
             if (!this.habilitado) return;
             const idx = this.items.indexOf(item);
-            if (idx >= 0) this._fijar(idx);
+            if (idx < 0 || idx === this.active) return;
+            this._fijar(idx, false);
+            this.tocarSonido('navegar');
         });
         el.addEventListener('click', () => {
             if (this.habilitado) {
                 const idx = this.items.indexOf(item);
                 if (idx >= 0) this._fijar(idx, false);
+                this.tocarSonido('confirmar');
             }
             if (typeof item.onClick === 'function') item.onClick();
         });
@@ -84,11 +88,11 @@ export class FocusManager {
     }
 
     /** Mueve el foco (teclado) y suena "navegar" si cambió. */
-    mover(direccion) {
+    mover(direccion, silenciar = false) {
         if (!this.habilitado || !this.items.length) return;
         const anterior = this.active;
         this._fijar(anterior + direccion, true);
-        if (anterior !== this.active) this.tocarSonido('navegar');
+        if (anterior !== this.active && !silenciar) this.tocarSonido('navegar');
     }
 
     /** Activa el botón con foco (Enter / Space). */
@@ -102,26 +106,27 @@ export class FocusManager {
 
     _onKey(e) {
         if (!this.habilitado || !this.items.length) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
         const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
 
         const key = e.key;
+        const repetido = Boolean(e.repeat);
         if (key === 'ArrowUp' || key === 'w' || key === 'W') {
             e.preventDefault();
-            this.mover(-1);
+            this.mover(-1, repetido);
         } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
             e.preventDefault();
-            this.mover(1);
+            this.mover(1, repetido);
         } else if (key === 'Tab') {
             e.preventDefault();
-            this.mover(e.shiftKey ? -1 : 1);
-        } else if (key === 'Enter') {
+            this.mover(e.shiftKey ? -1 : 1, repetido);
+        } else if (key === 'Enter' || key === ' ' || key === 'Spacebar') {
             e.preventDefault();
-            this.aceptar();
+            if (!repetido) this.aceptar();
         } else if (key === 'Escape') {
             e.preventDefault();
-            this.onEscape();
+            if (!repetido) this.onEscape();
         }
-        // Space: activación nativa del <button> enfocado (keyup -> click).
     }
 }

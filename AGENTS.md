@@ -19,8 +19,10 @@ python -m unittest tests.test_smoke.TestArchivosExistentes.test_lab_setup_exists
 ruff check app core modulos/common scripts tests   # gate fase 1 (pyproject): solo E9,F821,F822
 python scripts/generar_indice.py --check         # catálogo ↔ disco ↔ diagramas (CI)
 python scripts/generar_indice.py --check-links   # refs HTTP vivas (manual, con red)
-python scripts/generar_diagramas.py --check      # sin mermaid en READMEs, JPG+fuente presentes
+python scripts/generar_diagramas.py --check      # sin mermaid en READMEs, SVG+fuente .dot presentes
 python scripts/build.py [version]      # PyInstaller local; canónico: tag v* → release.yml
+python scripts/desktop_sidecar.py --home ~/.local/share/easml   # sidecar Electron (backend + APIs)
+cd desktop && npm install && npm start # app Electron en dev (Node/npm + Python 3.10+)
 bandit -r app core modulos/common scripts tests -ll   # CI security; la simulación se excluye a propósito
 docker build -t easml-dev .                            # imagen dev reproducible (Debian baseline)
 docker run --rm easml-dev xvfb-run -a python -m unittest discover tests
@@ -28,8 +30,9 @@ docker run --rm easml-dev xvfb-run -a python -m unittest discover tests
 
 QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check …` →
 `generar_indice.py --check` → `generar_diagramas.py --check` (+ `bandit …` de
-`security.yml`). `ruff`/`bandit`/`pyinstaller` no están en
-`requirements.txt`: van aparte (venv) o ya vienen en la imagen Docker.
+`security.yml`). Las herramientas de desarrollo (`ruff`, `bandit`,
+`pip-audit`, `pyinstaller`) están en `requirements-dev.txt`
+(`pip install -r requirements-dev.txt`) o ya vienen en la imagen Docker.
 `tests.test_chibis` se saltea si falta Pillow.
 
 ## Arquitectura
@@ -83,7 +86,8 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
 - **Confinamiento:** todo escribe solo en `directorio_pruebas/` y
   `lab_data/`. Nada de payloads reales ni red externa. Toda acción
   destructiva es reversible con `--clean`, y `--clean` **nunca** borra
-  `lab_data/progreso.json` (schema v1) ni artefactos de otros módulos.
+  `lab_data/easml.db` (progreso SQLite; `/api/progreso` conserva el
+  payload JSON v1) ni artefactos de otros módulos.
 - **Logs siempre** en `lab_data/logs/{basename}.log` vía `write_log`.
 - **Congelado (PyInstaller):** recursos en `_MEIPASS` (solo lectura:
   `modulos/`, `assets/`, `core/`, `data/`), escribible junto al ejecutable;
@@ -92,7 +96,7 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
 - **Tk**: nunca tocar widgets desde hilos; los eventos del ejecutor vuelven
   por `queue` + `after()`. Guía = `Listbox` de secciones + `Text` nativo
   renderizado por el markdown-lite de `tk/markdown.py`; `PhotoImage` no lee
-  JPG: los diagramas van como marcador con su ruta. Foco de menús:
+  SVG/JPG: los diagramas van como marcador con su ruta. Foco de menús:
   `activeIndex` único compartido entre hover y teclado (↑↓/WS/Tab,
   Enter/Space); SALIR siempre con confirmación. Ajustes de UI persistidos
   en progreso v1 (`sonido`/`ui_scale`/`pantalla_completa` opcionales);
@@ -109,11 +113,11 @@ QA antes de cerrar un cambio (espeja CI): `unittest discover` → `ruff check �
   portada y sidebar; sin DLC (ningún módulo bloqueado).
 - **Tema** `red_neon`: constantes/hex en `app/adaptadores/tk/theme.py`,
   nombres estables (vistas y tests dependen).
-- **Diagramas:** nada de bloques mermaid inline en READMEs. Fuente `.mmd` +
-  JPG versionados junto al doc. `generar_diagramas.py` sin args re-renderiza
-  desde el `.mmd`; para convertir un bloque mermaid inline a JPG usar
-  `--aplicar` (genera y reemplaza en el README; requiere `mmdc` + Pillow,
-  manual). Diagrama en un módulo nuevo = registrar su slug en
+- **Diagramas:** nada de bloques mermaid inline en READMEs. Fuente `.dot`
+  (Graphviz) + SVG vectorial versionados junto al doc. `generar_diagramas.py`
+  sin args re-renderiza los SVG con `dot -Tsvg` desde el `.dot` (manual,
+  requiere Graphviz); `--check` valida fuentes + SVG sin necesitar `dot`.
+  Diagrama en un módulo nuevo = registrar su slug en
   `_MODULOS_CON_DIAGRAMA`/`PLAN` del script, o `--check` lo marca sin registrar.
 - **Wiki:** vive en la GitHub Wiki (`easml-framework.wiki`), no en este repo;
   enlaza a `modulos/*/README.md` con URLs blob absolutas (no duplicar);

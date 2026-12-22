@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "easml/contracts/v1/progreso.schema.json",
-  "title": "Progreso de campaña EASML (lab_data/progreso.json)",
+  "title": "Progreso de campaña EASML (/api/progreso; SQLite lab_data/easml.db)",
   "type": "object",
   "required": ["version", "escenas", "minijefe", "megajefe", "sombra", "panteon", "dlc", "anim"],
   "properties": {

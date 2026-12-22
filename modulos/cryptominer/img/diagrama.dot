@@ -1,0 +1,59 @@
+// EASML — Amenaza y defensa de cryptominer
+// Regenerar: dot -Tsvg modulos/cryptominer/img/diagrama.dot -o modulos/cryptominer/img/diagrama.svg
+digraph Cryptominer {
+  graph [
+    rankdir="TB",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="cryptominer — Amenaza y defensa\n",
+    pad=0.35,
+    nodesep=0.32,
+    ranksep=0.42
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.16,0.09"
+  ];
+  edge [
+    color="#6B7280",
+    fontcolor="#374151",
+    fontsize=9.5,
+    fontname="DejaVu Sans",
+    arrowsize=0.7
+  ];
+
+  A [label="Infeccion via phishing/exploit", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  B [label="Conexion al pool de minado"];
+  C [label="Recibe trabajo del pool"];
+  D [label="Calcula hashes SHA-256"];
+  E [label="Hash menor que dificultad?", shape="diamond", style="filled", color="#DC2626", fillcolor="#FFF1F2", margin="0.05,0.05"];
+  F [label="Envia resultado al pool"];
+  G [label="Recibe recompensa"];
+  H [label="Oculta proceso con nombre falso"];
+  I [label="Consumo maximo de CPU/GPU", color="#EA580C", fillcolor="#FFEDD5", fontcolor="#7C2D12"];
+  J [label="Degradacion del sistema", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  K [label="Fans acelerados, calor excesivo"];
+
+  A -> B;
+  B -> C;
+  C -> D;
+  D -> E;
+  E -> D [label="No"];
+  E -> F [label="Si"];
+  F -> G;
+  G -> C;
+  A -> H;
+  A -> I;
+  I -> J;
+  I -> K;
+}

@@ -4,4 +4,5 @@ Pillow
 pygame-ce
 # En Linux hace falta el paquete del sistema que provee Tk
 # (verificar con: python -c "import tkinter").
-# Para empaquetar se instala aparte: pip install pyinstaller
+# Herramientas de desarrollo (ruff, bandit, pip-audit, pyinstaller):
+# pip install -r requirements-dev.txt

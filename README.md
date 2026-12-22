@@ -9,7 +9,7 @@ documentación, más un laboratorio-juego con GUI **Tkinter** (solo stdlib).
 
 ## Arquitectura del Laboratorio
 
-![Arquitectura del laboratorio](img/arquitectura.jpg)
+![Arquitectura del laboratorio](img/arquitectura.svg)
 
 - `app/` — paquete de la aplicación: `dominio/` (reglas puras), `aplicacion/`
   (casos de uso y puertos) y `adaptadores/` (disco, procesos y GUI Tk).
@@ -58,14 +58,14 @@ simulación, el de remediación (nombre propio por módulo) y su README teórico
 
 ## Flujo de ejecución
 
-![Flujo de ejecución](img/flujo-ejecucion.jpg)
+![Flujo de ejecución](img/flujo-ejecucion.svg)
 
 Cada script cumple el protocolo `lab-script-v1` (`contracts/v1/protocolo-scripts.md`):
 `--help`, `--clean`, salida por líneas y confinamiento al laboratorio.
 
 ## Principios de diseño
 
-![Principios de diseño](img/principios-diseno.jpg)
+![Principios de diseño](img/principios-diseno.svg)
 
 ## Uso en aula
 
@@ -76,6 +76,22 @@ Cada script cumple el protocolo `lab-script-v1` (`contracts/v1/protocolo-scripts
 
 La documentación extendida vive en [GitHub Wiki](https://github.com/DDoZl/easml-framework/wiki) y los requisitos
 funcionales/trazabilidad en [`docs/REQUISITOS.md`](docs/REQUISITOS.md).
+
+## App de escritorio (Electron)
+
+MVP en [`desktop/`](desktop/README.md): Electron abre la SPA en una ventana
+aislada y un sidecar Python (`scripts/desktop_sidecar.py`) sirve backend y
+APIs locales en un solo proceso. Requiere Python 3.10+ y Node/npm.
+
+```bash
+cd desktop
+npm install
+npm start
+```
+
+Los datos (`lab_data/easml.db`, `directorio_pruebas/`) se guardan en el
+directorio de datos de usuario de Electron. Pendiente: empaquetado con
+PyInstaller + `electron-builder` para Windows/Linux/macOS.
 
 ## Descargas sin instalar Python
 

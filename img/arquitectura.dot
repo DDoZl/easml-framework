@@ -1,0 +1,144 @@
+// EASML — Arquitectura del laboratorio
+// Regenerar: dot -Tsvg img/arquitectura.dot -o img/arquitectura.svg
+digraph Arquitectura {
+  graph [
+    rankdir="TB",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="EASML — Arquitectura del laboratorio\n",
+    pad=0.35,
+    nodesep=0.28,
+    ranksep=0.5,
+    compound=true,
+    newrank=true
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.16,0.09"
+  ];
+  edge [
+    color="#6B7280",
+    fontcolor="#374151",
+    fontsize=9.5,
+    fontname="DejaVu Sans",
+    arrowsize=0.7
+  ];
+
+  subgraph cluster_entrada {
+    label="Punto de entrada";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#00B8D4";
+    fontcolor="#0E7490";
+    GUI [label="python -m app\nGUI Tkinter (stdlib)", color="#00B8D4", fillcolor="#E0F7FA"];
+  }
+
+  subgraph cluster_core {
+    label="core/";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#7C3AED";
+    fontcolor="#6D28D9";
+    SETUP [label="lab_setup.py\ngenerador de archivos de prueba"];
+    BASE [label="base_module.py\nABCs BaseThreat / BaseDefense"];
+  }
+
+  subgraph cluster_app {
+    label="app/";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#2563EB";
+    fontcolor="#1E40AF";
+    DOM [label="dominio/ (puro)\nadaptadores/disco · proceso · tk"];
+    CAT [label="data/catalogo.json\ncontratos/v1/"];
+  }
+
+  subgraph cluster_common {
+    label="modulos/common/ · utilidades compartidas";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#059669";
+    fontcolor="#047857";
+    COMMON [label="paths.py, utils.py (fachada)\nsalida.py, archivos.py, runtime.py, generators.py"];
+  }
+
+  subgraph cluster_modulos {
+    label="modulos/ · 14 amenazas sin prefijo numérico";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#EA580C";
+    fontcolor="#9A3412";
+    M01 [label="ransomware"];
+    M02 [label="wiper"];
+    M03 [label="keylogger"];
+    M04 [label="worm"];
+    M05 [label="trojan"];
+    M06 [label="backdoor"];
+    M07 [label="rootkit"];
+    M08 [label="botnet"];
+    M09 [label="steganography"];
+    M10 [label="fileless"];
+    M11 [label="logic_bomb"];
+    M12 [label="cryptominer"];
+    M13 [label="supply_chain"];
+    M14 [label="dns_tunneling"];
+  }
+
+  GUI -> DOM;
+  DOM -> CAT;
+  DOM -> SETUP;
+
+  edge [style="dashed", color="#EA580C", fontcolor="#9A3412"];
+  DOM -> M01 [label="ejecuta por proceso"];
+  DOM -> M02;
+  DOM -> M03;
+  DOM -> M04;
+  DOM -> M05;
+  DOM -> M06;
+  DOM -> M07;
+  DOM -> M08;
+  DOM -> M09;
+  DOM -> M10;
+  DOM -> M11;
+  DOM -> M12;
+  DOM -> M13;
+  DOM -> M14;
+
+  edge [style="solid", color="#6B7280", fontcolor="#374151"];
+  M01 -> COMMON;
+  M02 -> COMMON;
+  M03 -> COMMON;
+  M04 -> COMMON;
+  M05 -> COMMON;
+  M06 -> COMMON;
+  M07 -> COMMON;
+  M08 -> COMMON;
+  M09 -> COMMON;
+  M10 -> COMMON;
+  M11 -> COMMON;
+  M12 -> COMMON;
+  M13 -> COMMON;
+  M14 -> COMMON;
+
+  // Disposición en dos columnas de 7 para mantener el texto legible.
+  { rank=same; M01; M02; }
+  { rank=same; M03; M04; }
+  { rank=same; M05; M06; }
+  { rank=same; M07; M08; }
+  { rank=same; M09; M10; }
+  { rank=same; M11; M12; }
+  { rank=same; M13; M14; }
+  edge [style="invis"];
+  M01 -> M03 -> M05 -> M07 -> M09 -> M11 -> M13;
+  M02 -> M04 -> M06 -> M08 -> M10 -> M12 -> M14;
+}

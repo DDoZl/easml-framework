@@ -167,4 +167,4 @@ porque implica calcular millones de hashes por segundo hasta encontrar uno valid
 
 ---
 
-![Diagrama de amenaza y defensa de cryptominer](img/diagrama.jpg)
+![Diagrama de amenaza y defensa de cryptominer](img/diagrama.svg)

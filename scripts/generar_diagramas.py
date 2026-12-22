@@ -1,24 +1,23 @@
 #!/usr/bin/env python3
-"""Genera los JPG de los diagramas Mermaid de los README (manual).
+"""Genera los SVG de los diagramas Graphviz de los README (manual).
 
-Extrae cada bloque ```mermaid a su fuente `.mmd` junto al JPG destino,
-renderiza con `mmdc` (mermaid-cli) a PNG temporal y convierte a JPG con
-Pillow. Los JPG y las fuentes `.mmd` se versionan; los README solo embeben
-`![...](img/...jpg)`, que GitHub y la wiki renderizan sin JavaScript.
+Cada diagrama vive como fuente `.dot` (Graphviz) junto a su SVG vectorial
+versionado en `img/`. Los README solo embeben `![...](img/...svg)`, que
+GitHub y la wiki renderizan nítidos a cualquier resolución sin JavaScript.
 
 Uso:
-    python scripts/generar_diagramas.py            # regenera todo
-    python scripts/generar_diagramas.py --check    # solo verifica (CI): sin bloques mermaid en READMEs y JPG+fuente presentes
+    python scripts/generar_diagramas.py            # regenera todo con `dot -Tsvg`
+    python scripts/generar_diagramas.py --check    # verifica (CI): sin bloques mermaid en READMEs y fuentes `.dot` + SVG presentes
     python scripts/generar_diagramas.py --help
 
-Requiere (solo para regenerar): `mmdc` en PATH y Pillow. --check no los necesita.
+Requiere (solo para regenerar): `dot` (Graphviz) en PATH. --check no lo necesita.
 """
 
 import os
 import re
+import shutil
 import subprocess
 import sys
-import tempfile
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BLOQUE_RE = re.compile(r"```mermaid\n(.*?)\n```", re.S)
@@ -27,7 +26,7 @@ BLOQUE_RE = re.compile(r"```mermaid\n(.*?)\n```", re.S)
 _MODULOS_CON_DIAGRAMA = ("backdoor", "cryptominer", "dns_tunneling",
                          "supply_chain", "trojan", "worm")
 
-# (readme, nombres para cada bloque en orden de aparición, carpeta img, alt)
+# (readme, nombres para cada diagrama en orden, carpeta img, alt)
 PLAN = [
     ("README.md", ["arquitectura", "flujo-ejecucion", "principios-diseno"],
      "img", "Diagrama"),
@@ -44,7 +43,7 @@ def _bloques(ruta: str) -> list[str]:
 
 
 def _destinos(plan) -> list[tuple[str, str, str, str]]:
-    """(readme_abs, nombre, dir_img_abs, alt) por bloque esperado."""
+    """(readme_abs, nombre, dir_img_abs, alt) por diagrama esperado."""
     readme_rel, nombres, dir_rel, alt = plan
     salida = []
     for nombre in nombres:
@@ -62,7 +61,7 @@ def verificar() -> int:
         if _bloques(readme_abs):
             errores.append(f"{os.path.relpath(readme_abs, RAIZ)}: aún contiene bloques mermaid")
         for _r, nombre, dir_img, _a in _destinos(plan):
-            for ext in (".mmd", ".jpg"):
+            for ext in (".dot", ".svg"):
                 ruta = os.path.join(dir_img, nombre + ext)
                 if not os.path.isfile(ruta):
                     errores.append(f"falta {os.path.relpath(ruta, RAIZ)}")
@@ -84,84 +83,34 @@ def verificar() -> int:
         for e in errores:
             print(f"  - {e}")
         return 1
-    print("[OK] Sin bloques mermaid en READMEs; JPG + fuentes .mmd presentes.")
+    print("[OK] Sin bloques mermaid en READMEs; SVG + fuentes .dot presentes.")
     return 0
 
 
 def generar() -> int:
-    try:
-        import shutil
-        if not shutil.which("mmdc"):
-            print("[ERROR] falta `mmdc` (mermaid-cli) en PATH", file=sys.stderr)
-            return 2
-        from PIL import Image
-    except ImportError:
-        print("[ERROR] falta Pillow: pip install pillow", file=sys.stderr)
+    if not shutil.which("dot"):
+        print("[ERROR] falta `dot` (Graphviz) en PATH", file=sys.stderr)
         return 2
-
     for plan in PLAN:
         readme_rel, _nombres, _dir_rel, _alt = plan
-        readme_abs = os.path.join(RAIZ, readme_rel)
-        if not os.path.isfile(readme_abs):
+        if not os.path.isfile(os.path.join(RAIZ, readme_rel)):
             continue
-        bloques = _bloques(readme_abs)
-        destinos = _destinos(plan)
-        if len(bloques) > len(destinos):
-            print(f"[ERROR] {readme_rel}: {len(bloques)} bloques > {len(destinos)} nombres en PLAN",
-                  file=sys.stderr)
-            return 2
-        for falta, (_r, nombre, dir_img, _a) in enumerate(destinos):
-            os.makedirs(dir_img, exist_ok=True)
-            ruta_mmd = os.path.join(dir_img, nombre + ".mmd")
-            ruta_jpg = os.path.join(dir_img, nombre + ".jpg")
-            # Con bloque en el README se extrae la fuente; sin bloque (ya
-            # migrado a JPG) se re-renderiza desde la fuente .mmd existente.
-            if falta < len(bloques):
-                with open(ruta_mmd, "w", encoding="utf-8") as f:
-                    f.write(bloques[falta].strip() + "\n")
-            elif not os.path.isfile(ruta_mmd):
-                print(f"[ERROR] falta fuente {ruta_mmd} y el README no tiene bloque",
+        for _r, nombre, dir_img, _a in _destinos(plan):
+            ruta_dot = os.path.join(dir_img, nombre + ".dot")
+            ruta_svg = os.path.join(dir_img, nombre + ".svg")
+            if not os.path.isfile(ruta_dot):
+                print(f"[ERROR] falta fuente {os.path.relpath(ruta_dot, RAIZ)}",
                       file=sys.stderr)
                 return 2
-            with tempfile.TemporaryDirectory() as tmp:
-                ruta_png = os.path.join(tmp, nombre + ".png")
-                res = subprocess.run(
-                    ["mmdc", "-i", ruta_mmd, "-o", ruta_png, "-b", "white"],
-                    capture_output=True, text=True)
-                if res.returncode != 0:
-                    print(f"[ERROR] mmdc falló en {ruta_mmd}:\n{res.stderr}", file=sys.stderr)
-                    return 2
-                img = Image.open(ruta_png).convert("RGB")
-                if img.width > 1600:
-                    img = img.resize((1600, round(img.height * 1600 / img.width)))
-                img.save(ruta_jpg, quality=88)
-            print(f"[OK] {os.path.relpath(ruta_jpg, RAIZ)}")
-    print("Pega en cada README: ![Diagrama](<ruta-relativa>.jpg) exige correr esto "
-          "y reemplazar el bloque; usa --check para verificar el resultado.")
+            res = subprocess.run(
+                ["dot", "-Tsvg", ruta_dot, "-o", ruta_svg],
+                capture_output=True, text=True)
+            if res.returncode != 0:
+                print(f"[ERROR] dot falló en {ruta_dot}:\n{res.stderr}", file=sys.stderr)
+                return 2
+            print(f"[OK] {os.path.relpath(ruta_svg, RAIZ)}")
+    print("Incrusta en cada README: ![Diagrama](<ruta-relativa>.svg).")
     return 0
-
-
-def reemplazar_bloques() -> int:
-    """Reemplaza los bloques mermaid por su imagen JPG (tras generar())."""
-    for plan in PLAN:
-        readme_rel, _n, _d, _a = plan
-        readme_abs = os.path.join(RAIZ, readme_rel)
-        if not os.path.isfile(readme_abs):
-            continue
-        with open(readme_abs, encoding="utf-8") as f:
-            texto = f.read()
-        bloques = BLOQUE_RE.findall(texto)
-        destinos = _destinos(plan)
-        for bloque, (_r, nombre, dir_img, alt) in zip(bloques, destinos):
-            rel_img = os.path.relpath(os.path.join(dir_img, nombre + ".jpg"),
-                                      os.path.dirname(readme_abs))
-            texto = texto.replace(f"```mermaid\n{bloque}\n```",
-                                  f"![{alt}]({rel_img})", 1)
-        with open(readme_abs, "w", encoding="utf-8") as f:
-            f.write(texto)
-        if bloques:
-            print(f"[OK] {readme_rel}: {len(bloques)} bloque(s) -> JPG")
-    return verificar()
 
 
 if __name__ == "__main__":
@@ -170,6 +119,4 @@ if __name__ == "__main__":
         sys.exit(0)
     if "--check" in sys.argv:
         sys.exit(verificar())
-    if "--aplicar" in sys.argv:
-        sys.exit(generar() or reemplazar_bloques())
     sys.exit(generar())

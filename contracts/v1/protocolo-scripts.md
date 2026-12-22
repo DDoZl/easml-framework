@@ -33,7 +33,7 @@ El comportamiento no debe depender del `cwd` del llamante.
 ## Confinamiento
 
 - Escritura únicamente dentro de `directorio_pruebas/` y `lab_data/logs/`.
-- `--clean` nunca borra `lab_data/progreso.json` ni artefactos de otros módulos.
+- `--clean` nunca borra `lab_data/easml.db` ni artefactos de otros módulos.
 - Sin red externa y sin payloads reales: todo es simulación local.
 
 ## Eventos del ejecutor

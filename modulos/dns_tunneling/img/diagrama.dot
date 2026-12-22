@@ -1,0 +1,62 @@
+// EASML — Amenaza y defensa de dns_tunneling
+// Regenerar: dot -Tsvg modulos/dns_tunneling/img/diagrama.dot -o modulos/dns_tunneling/img/diagrama.svg
+digraph DnsTunneling {
+  graph [
+    rankdir="TB",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="dns_tunneling — Amenaza y defensa\n",
+    pad=0.35,
+    nodesep=0.3,
+    ranksep=0.38
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.16,0.08"
+  ];
+  edge [
+    color="#6B7280",
+    fontcolor="#374151",
+    fontsize=9.5,
+    fontname="DejaVu Sans",
+    arrowsize=0.7
+  ];
+
+  A  [label="Atacante controla DNS autoritativo", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  B  [label="Victima ejecuta payload"];
+  C  [label="Datos a exfiltrar"];
+  D  [label="Codifica datos en base32"];
+  E  [label="Divide en chunks de 63 chars"];
+  F  [label="DNS query: aGVsbG8=.d00.evil.com"];
+  G  [label="Servidor DNS local reenvia"];
+  H  [label="Servidor DNS del atacante", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  I  [label="Decodifica datos del subdominio", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  J  [label="Atacante obtiene datos", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  K  [label="IP controlada o TXT record"];
+  L  [label="Payload recibe comando"];
+  M  [label="Ejecuta en victima"];
+
+  A -> B;
+  B -> C;
+  C -> D;
+  D -> E;
+  E -> F;
+  F -> G;
+  G -> H;
+  H -> I;
+  I -> J;
+  H -> K [label="Respuesta con comando"];
+  K -> L;
+  L -> M;
+  M -> C;
+}

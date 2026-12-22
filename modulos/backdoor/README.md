@@ -65,7 +65,7 @@ El flujo tipico de una backdoor con C2 se describe en los siguientes pasos:
 
 6. **Movilidad lateral**: El atacante usa el sistema comprometido para llegar a otros sistemas en la red.
 
-![Diagrama de amenaza y defensa de backdoor](img/diagrama.jpg)
+![Diagrama de amenaza y defensa de backdoor](img/diagrama.svg)
 
 ### Estrategia de evasion
 

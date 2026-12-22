@@ -1,0 +1,16 @@
+# Herramientas de desarrollo (no viajan en el artefacto final).
+# Uso: pip install -r requirements-dev.txt
+# Incluye las dependencias de runtime (Pillow, pygame-ce).
+-r requirements.txt
+
+# Lint (gate fase 1 en pyproject.toml; CI ci.yml)
+ruff
+
+# SAST (CI security.yml; excluye módulos de simulación a propósito)
+bandit
+
+# Auditoría de dependencias (CI security.yml)
+pip-audit
+
+# Empaquetado PyInstaller (local vía scripts/build.py; canónico en release.yml)
+pyinstaller

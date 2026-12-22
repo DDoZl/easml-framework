@@ -76,5 +76,5 @@ jobs:
       - name: Validar sincronía catálogo ↔ disco
         run: python scripts/generar_indice.py --check
 
-      - name: Validar diagramas JPG (sin mermaid en READMEs)
+      - name: Validar diagramas SVG (sin mermaid en READMEs)
         run: python scripts/generar_diagramas.py --check

@@ -1,0 +1,189 @@
+// EASML — Flujo de UI de la SPA (frontend/js/app.js)
+// Regenerar: dot -Tsvg docs/mapas/flujo-ui.dot -o docs/mapas/flujo-ui.svg
+digraph FlujoUI {
+  graph [
+    rankdir="TB",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="EASML — Flujo de UI (SPA JavaScript)\n",
+    pad=0.35,
+    nodesep=0.35,
+    ranksep=0.7,
+    compound=true
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.18,0.10"
+  ];
+  edge [
+    color="#6B7280",
+    fontcolor="#374151",
+    fontsize=9.5,
+    fontname="DejaVu Sans",
+    arrowsize=0.7
+  ];
+
+  // ── Portada y salida ───────────────────────────────────────────────
+  subgraph cluster_portada {
+    label="PORTADA (estado inicial)";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#00B8D4";
+    fontcolor="#0E7490";
+
+    portada [
+      label="PORTADA\nJUGAR: <siguiente capítulo>\nCÓMO JUGAR · OPCIONES · SALIR\nFoco: flechas/WS/Tab · Enter/Espacio",
+      color="#00B8D4",
+      fillcolor="#E0F7FA"
+    ];
+    modal_salir [
+      label="Modal SALIR\n¿Salir de EASML?\nCANCELAR · SALIR",
+      color="#FF2A6D",
+      fillcolor="#FFE4EC"
+    ];
+    exit [
+      label="Sesión finalizada\nCerrar pestaña\nVOLVER A LA PORTADA",
+      color="#FF2A6D",
+      fillcolor="#FFF1F5"
+    ];
+  }
+
+  // ── Laboratorio ────────────────────────────────────────────────────
+  subgraph cluster_lab {
+    label="LABORATORIO (shell persistente)";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#8B5CF6";
+    fontcolor="#6D28D9";
+
+    shell [
+      label="Shell del laboratorio\nSidebar (☰ / Esc): MENÚ · JUGAR · JEFES ·\nOPCIONES · CÓMO JUGAR · REGRESAR a portada\nHeader + contenido con scroll + acciones LUCHAR / GUÍA",
+      color="#8B5CF6",
+      fillcolor="#F3EEFF"
+    ];
+    menu [
+      label="MENÚ\nCONTINUAR: <siguiente> → JUGAR\nMINIJUEGOS · MAPA por mundo",
+    ];
+    mapa [
+      label="MAPA: <mundo>\nMarca [OK]/[···]/[SOMBRA] por módulo\nIR al módulo",
+    ];
+    modulo [
+      label="MÓDULO: <alias>\nPilar CIA · Defensa · CIS\nLUCHAR · GUÍA · OPENAPI · SWAGGER UI",
+      color="#0E7490",
+      fillcolor="#E0F7FA"
+    ];
+    guia [
+      label="GUÍA del módulo\nÍndice de secciones + texto Markdown\nImágenes locales · REFERENCIA externa\nVOLVER al módulo",
+      color="#7C3AED",
+      fillcolor="#F3EEFF"
+    ];
+    swagger [
+      label="Overlay SWAGGER UI\nOpenAPI 3.0 del módulo\nCerrar (tecla o botón)",
+      color="#8B5CF6",
+      fillcolor="#F3EEFF"
+    ];
+    combate [
+      label="COMBATE por turnos\nATACAR (1) · ANALIZAR (2)\nPARCHEAR (3) · CAPTURAR (4)\nPS rival/héroe · turno · telemetría",
+      color="#DC2626",
+      fillcolor="#FEE2E2"
+    ];
+    combate_fin [
+      label="Fin del combate\nVICTORIA · CAPTURA · DERROTA\nREVANCHA/REINICIAR · VOLVER AL MÓDULO",
+      color="#DC2626",
+      fillcolor="#FFF1F2"
+    ];
+    jefes [
+      label="JEFES Y PANTEÓN\nREJUGAR jefes vencidos\nINICIAR panteón (mundo al 100 %)",
+    ];
+    minijuegos [
+      label="MINIJUEGOS\nDesafíos por módulo\nJUGAR quiz",
+    ];
+    tutorial [
+      label="CÓMO JUGAR\nGuía del flujo de juego\n4 pasos + alcance",
+    ];
+  }
+
+  // ── Overlays ───────────────────────────────────────────────────────
+  subgraph cluster_overlays {
+    label="OVERLAYS / MODALES";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#B45309";
+    fontcolor="#92400E";
+
+    modal_opc [
+      label="Modal OPCIONES (paginado)\nPreferencias: SONIDO · ESCALA ±\nPANTALLA COMPLETA · ANIMACIONES\nLaboratorio: RESET ARENA · RESET PROGRESO\nCERRAR",
+      color="#D97706",
+      fillcolor="#FEF3C7"
+    ];
+    quiz [
+      label="Modal DESAFÍO (quiz)\nDificultad (fácil/media/difícil)\nPreguntas · pista · resultado\nCerrar → guarda progreso",
+      color="#EA580C",
+      fillcolor="#FFEDD5"
+    ];
+    panteon [
+      label="PANTEÓN en cadena\nQuiz en dificultad fija: difícil\nUn módulo tras otro hasta fallar",
+      color="#EA580C",
+      fillcolor="#FFEDD5"
+    ];
+  }
+
+  // Transiciones de portada
+  portada -> modulo [label="JUGAR"];
+  portada -> tutorial [label="CÓMO JUGAR"];
+  portada -> modal_opc [label="OPCIONES"];
+  portada -> modal_salir [label="SALIR / Esc"];
+  modal_salir -> portada [label="CANCELAR / Esc"];
+  modal_salir -> exit [label="SALIR"];
+  exit -> portada [label="VOLVER"];
+
+  // Sidebar y vistas del laboratorio
+  shell -> menu [label="MENÚ"];
+  shell -> modulo [label="JUGAR (siguiente)"];
+  shell -> jefes [label="JEFES"];
+  shell -> modal_opc [label="OPCIONES", style="dashed"];
+  shell -> tutorial [label="CÓMO JUGAR"];
+  shell -> portada [label="REGRESAR"];
+  modal_opc -> shell [label="CERRAR / Esc", style="dashed"];
+
+  menu -> modulo [label="JUGAR"];
+  menu -> minijuegos [label="MINIJUEGOS"];
+  menu -> mapa [label="MAPA"];
+  mapa -> modulo [label="IR"];
+  minijuegos -> quiz [label="JUGAR"];
+  jefes -> modulo [label="REJUGAR"];
+  jefes -> panteon [label="INICIAR (100 %)"];
+
+  modulo -> combate [label="LUCHAR"];
+  modulo -> guia [label="GUÍA"];
+  modulo -> swagger [label="SWAGGER UI"];
+  modulo -> shell [label="OPENAPI ↗ (nueva pestaña)", style="dashed"];
+  guia -> modulo [label="VOLVER / GUÍA"];
+
+  combate -> combate_fin [label="PS rival ≤ 0\no héroe ≤ 0\no captura"];
+  combate -> combate [label="turno enemigo"];
+  combate_fin -> combate [label="REVANCHA / REINICIAR"];
+  combate_fin -> modulo [label="VOLVER AL MÓDULO"];
+  combate -> shell [label="Esc (menú rápido)"];
+
+  // Quiz y panteón
+  quiz -> panteon [label="onFinalizar aprobado", style="dashed"];
+  panteon -> jefes [label="cadena terminada / caída"];
+  quiz -> shell [label="alCerrarQuiz\n(guarda progreso y refresca)", style="dashed"];
+  quiz -> minijuegos [label="Cerrar", style="dashed"];
+  panteon -> quiz [label="siguiente jefe"];
+
+  // Atajos globales
+  portada -> modal_salir [label="Esc", style="dotted", color="#9CA3AF"];
+  shell -> shell [label="Esc: abrir/cerrar sidebar", style="dotted", color="#9CA3AF"];
+}

@@ -33,7 +33,8 @@ frontend/
     │   ├── fondo.js            # Fondo de portada en canvas (calco de tk/fondo.py)
     │   ├── focus.js            # Foco de menús activo (calco de tk/main.py)
     │   ├── theme.js            # Constantes del tema y escala global
-    │   ├── sonido.js           # Efectos WAV (assets/sonidos)
+    │   ├── sonido.js           # Efectos WAV monocanal (assets/sonidos)
+    │   ├── sonido_ui.js        # Sonido delegado de controles (puntero + teclado)
     │   ├── ui.js               # Helpers DOM (etiqueta, tarjeta, botón...)
     │   ├── client.js           # ModuleClient: HTTP al API local del módulo
     │   └── swagger.js          # Overlay Swagger UI por módulo (OpenAPI 3.0)
@@ -48,8 +49,13 @@ frontend/
   ejecuta `setup` + `simulate`, `ATACAR` llama a `defense`, `PARCHEAR`
   usa `setup` y el turno enemigo llama a `simulate`.
 - `backend/server.py` (stdlib only) sirve el frontend en `:3000` y expone
-  `/api/catalogo`, `/api/progreso`, `/api/arena/reset`, `/api/quiz/<slug>`,
+  `/api/catalogo`, `/api/progreso` (payload JSON v1 persistido en
+  `lab_data/easml.db`), `/api/arena/reset`, `/api/quiz/<slug>`,
   `/api/modulo/<slug>/guia` y `/api/rutas`.
+- Sonido de UI: `sonido.js` reproduce en un solo canal (corta el efecto
+  anterior); `focus.js` cubre los botones `.e-foco` y `sonido_ui.js` delega
+  el resto de controles para puntero y teclado sin doble disparo. Respeta la
+  preferencia `sonido` del progreso.
 - Contrato por módulo: `GET /openapi.json` + Swagger UI (`GET /docs`),
   `GET /api/v1/status`, `POST /api/v1/setup`, `POST /api/v1/simulate`,
   `POST /api/v1/defense`, `POST /api/v1/cleanup`. La vista de módulo

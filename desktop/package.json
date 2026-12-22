@@ -1,0 +1,15 @@
+{
+  "name": "easml-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Contenedor Electron de EASML Framework (SPA + sidecar Python)",
+  "main": "main.js",
+  "scripts": {
+    "postinstall": "node preparar-electron.js",
+    "start": "electron .",
+    "dev": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}

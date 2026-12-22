@@ -1,0 +1,63 @@
+// EASML — Amenaza y defensa de supply_chain
+// Regenerar: dot -Tsvg modulos/supply_chain/img/diagrama.dot -o modulos/supply_chain/img/diagrama.svg
+digraph SupplyChain {
+  graph [
+    rankdir="TB",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="supply_chain — Amenaza y defensa\n",
+    pad=0.35,
+    nodesep=0.32,
+    ranksep=0.42
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.16,0.08"
+  ];
+  edge [
+    color="#6B7280",
+    fontcolor="#374151",
+    fontsize=9.5,
+    fontname="DejaVu Sans",
+    arrowsize=0.7
+  ];
+
+  A [label="Atacante identifica paquete popular", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  B [label="Tipo de ataque", shape="diamond", style="filled", color="#DC2626", fillcolor="#FFF1F2", margin="0.05,0.05"];
+  C [label="Publica paquete con nombre similar"];
+  D [label="Compromete cuenta del maintainer"];
+  E [label="Inyecta en pipeline CI/CD"];
+  F [label="Publica paquete interno en registry publico"];
+  G [label="Desarrollador instala paquete"];
+  H [label="Actualizacion distribuida"];
+  I [label="Dependencia maliciosa instalada", color="#EA580C", fillcolor="#FFEDD5", fontcolor="#7C2D12"];
+  J [label="Codigo malicioso ejecutado", color="#DC2626", fillcolor="#FEE2E2", fontcolor="#7F1D1D"];
+  K [label="Data exfiltration / Backdoor"];
+  L [label="Minero / Ransomware"];
+  M [label="Credenciales comprometidas"];
+
+  A -> B;
+  B -> C [label="Typosquatting"];
+  B -> D [label="Account Takeover"];
+  B -> E [label="Build Compromise"];
+  B -> F [label="Dep. Confusion"];
+  C -> G;
+  D -> G;
+  E -> H;
+  F -> G;
+  G -> I;
+  I -> J;
+  J -> K;
+  J -> L;
+  J -> M;
+}

@@ -26,6 +26,15 @@ package-lock.json
 keylog.log
 dns_tunnel_log.txt
 directorio_pruebas/
+# estado runtime del laboratorio (progreso SQLite y legacy JSON migrado)
+lab_data/*.db
+lab_data/*.db-journal
+lab_data/*.db-wal
+lab_data/*.db-shm
+lab_data/progreso.json.legacy
+# escritorio Electron (dependencias locales; lockfile sí se versiona)
+node_modules/
+!desktop/package-lock.json
 assets/generate_icons.py
 # salidas de empaquetado (PyInstaller)
 dist/

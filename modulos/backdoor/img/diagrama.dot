@@ -1,0 +1,68 @@
+// EASML — Amenaza y defensa de backdoor
+// Regenerar: dot -Tsvg modulos/backdoor/img/diagrama.dot -o modulos/backdoor/img/diagrama.svg
+digraph Backdoor {
+  graph [
+    rankdir="TB",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="backdoor — Amenaza y defensa\n",
+    pad=0.35,
+    nodesep=0.35,
+    ranksep=0.6,
+    compound=true,
+    newrank=true
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.16,0.09"
+  ];
+  edge [
+    color="#6B7280",
+    fontcolor="#374151",
+    fontsize=9.5,
+    fontname="DejaVu Sans",
+    arrowsize=0.7
+  ];
+
+  subgraph cluster_victima {
+    label="Sistema víctima";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#DC2626";
+    fontcolor="#991B1B";
+    B  [label="Implant/Backdoor", color="#DC2626", fillcolor="#FEE2E2"];
+    RC [label="Reverse Shell"];
+    EX [label="Exfiltracion"];
+    DL [label="Descarga de payload"];
+    B -> RC;
+    B -> EX;
+    B -> DL;
+  }
+
+  subgraph cluster_c2 {
+    label="Servidor C2";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#2563EB";
+    fontcolor="#1E40AF";
+    S   [label="C2 Server", color="#2563EB", fillcolor="#DBEAFE"];
+    CM  [label="Comandos"];
+    LOG [label="Registro de sesiones"];
+    S -> CM;
+    S -> LOG;
+  }
+
+  { rank=same; B; S; }
+  B -> S [dir=both, label="HTTPS (heartbeat)\nRespuestas cifradas"];
+  S -> DL [label="Carga útil"];
+}

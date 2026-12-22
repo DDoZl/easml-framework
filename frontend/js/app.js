@@ -12,6 +12,7 @@ import { ModuleClient } from './modules/client.js';
 import { Combate } from './modules/combate.js';
 import { ReproductorSonido } from './modules/sonido.js';
 import { FocusManager } from './modules/focus.js';
+import { instalarSonidoUI } from './modules/sonido_ui.js';
 import { h, botonFoco } from './modules/ui.js';
 import * as V from './modules/views.js';
 import { FondoCanvas } from './modules/fondo.js';
@@ -57,6 +58,9 @@ class LaboratorioApp {
         this.focus = new FocusManager({
             animacionesActivas: () => Boolean(this.prog.anim),
             onEscape: () => this._teclaEscape(),
+            tocarSonido: (nombre) => this._tocarSonido(nombre),
+        });
+        this.sonidoUI = instalarSonidoUI({
             tocarSonido: (nombre) => this._tocarSonido(nombre),
         });
 

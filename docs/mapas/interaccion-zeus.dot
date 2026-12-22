@@ -1,0 +1,253 @@
+// EASML — Interacción del módulo ZEUS (trojan): UI, API local :8005 y scripts
+// Regenerar: dot -Tsvg docs/mapas/interaccion-zeus.dot -o docs/mapas/interaccion-zeus.svg
+digraph InteraccionZeus {
+  graph [
+    rankdir="TB",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="EASML — Mapa de interacción de ZEUS (módulo troyano · CIS 7 · Integridad)\n",
+    pad=0.35,
+    nodesep=0.35,
+    ranksep=0.65,
+    compound=true
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.16,0.09"
+  ];
+  edge [
+    color="#6B7280",
+    fontcolor="#374151",
+    fontsize=9.5,
+    fontname="DejaVu Sans",
+    arrowsize=0.7
+  ];
+
+  // ── Entrada y exploración ──────────────────────────────────────────
+  subgraph cluster_ui {
+    label="UI (SPA) — módulo ZEUS";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#00B8D4";
+    fontcolor="#0E7490";
+
+    entrada [
+      label="Entrada a ZEUS\nJUGAR (1er capítulo de campaña)\no MENÚ → tarjeta / MAPA → IR",
+      color="#00B8D4",
+      fillcolor="#E0F7FA"
+    ];
+    modulo [
+      label="Vista MÓDULO: ZEUS (trojan)\nTroyano · CIS 7 · Integridad\ndecisión: LUCHAR · GUÍA · OPENAPI · SWAGGER UI",
+      shape="diamond",
+      style="filled",
+      color="#0E7490",
+      fillcolor="#E0F7FA",
+      margin="0.05,0.05"
+    ];
+    guia [
+      label="Vista GUÍA\nGET /api/modulo/trojan/guia\nREADME por secciones\nVOLVER al módulo",
+      color="#7C3AED",
+      fillcolor="#F3EEFF"
+    ];
+    luchar [
+      label="Acción LUCHAR\ncrea Combate y anima entrada",
+      color="#DC2626",
+      fillcolor="#FEE2E2"
+    ];
+  }
+
+  // ── Combate ────────────────────────────────────────────────────────
+  subgraph cluster_combate {
+    label="Combate por turnos contra la API local del módulo";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#DC2626";
+    fontcolor="#991B1B";
+
+    emerger [
+      label="emerger()\nPOST /api/v1/setup\n+ POST /api/v1/simulate",
+      color="#DC2626",
+      fillcolor="#FEE2E2"
+    ];
+    turno [
+      label="TURNO DEL JUGADOR\nPS enemigo 100 · PS héroe = sanos / (total + artefactos)\nAcciones por botón o teclas 1-4",
+      shape="diamond",
+      style="filled",
+      color="#DC2626",
+      fillcolor="#FFF1F2",
+      margin="0.05,0.05"
+    ];
+    atacar [
+      label="ATACAR (1)\nPOST /defense {clean:false}\nrestaura 2-4 sanos; daño 25 si restaura, si no 5\n+5 si ANALIZADO (debilidad de ZEUS)",
+      color="#EA580C",
+      fillcolor="#FFEDD5"
+    ];
+    analizar [
+      label="ANALIZAR (2)\nsin API: marca analizado=true\nrevela debilidad y prepara bonus",
+      color="#EA580C",
+      fillcolor="#FFEDD5"
+    ];
+    parchar [
+      label="PARCHEAR (3)\nPOST /setup restaura arena\nenemigo -10 PS",
+      color="#EA580C",
+      fillcolor="#FFEDD5"
+    ];
+    capturar [
+      label="CAPTURAR (4)\nrequiere enemigo <20 PS y héroe ≥50 PS\n70 % de éxito (rng)",
+      shape="diamond",
+      style="filled",
+      color="#7C3AED",
+      fillcolor="#F3EEFF",
+      margin="0.05,0.05"
+    ];
+    enemigo [
+      label="TURNO ENEMIGO\nPOST /simulate\ndaño 1-3 sanos + 0-2 artefactos\nsi héroe ≤0 → DERROTA",
+      color="#DC2626",
+      fillcolor="#FEE2E2"
+    ];
+    fin [
+      label="FIN DEL COMBATE\nVICTORIA (rival ≤0) · DERROTA (héroe ≤0) · CAPTURA\nREVANCHA/REINICIAR → LUCHAR · VOLVER AL MÓDULO",
+      color="#991B1B",
+      fillcolor="#FEE2E2"
+    ];
+    captura_ok [
+      label="Captura exitosa\nregistrarMinijefe(trojan, ok)\n+sombra · guardar /api/progreso",
+      color="#7C3AED",
+      fillcolor="#F3EEFF"
+    ];
+  }
+
+  // ── Quiz y progresión ──────────────────────────────────────────────
+  subgraph cluster_progreso {
+    label="Quiz y progresión (SPA + backend :3000)";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#9ECE6A";
+    fontcolor="#3F6212";
+
+    quiz [
+      label="MINIJUEGOS → JUGAR ZEUS\no PANTEÓN → desafío en difícil\n1 desafío de ZEUS",
+      color="#9ECE6A",
+      fillcolor="#F0FDF4"
+    ];
+    resultado [
+      label="Resultado del quiz\nalCerrarQuiz → POST /api/progreso\nok · cien (sin pistas/fallos) → sombra\nmundo completo → megajefe\npanteón aprobado → panteon[mundo]",
+      color="#9ECE6A",
+      fillcolor="#F0FDF4"
+    ];
+    jefes [
+      label="JEFES Y PANTEÓN\njefes con quiz ok se pueden REJUGAR",
+      color="#9ECE6A",
+      fillcolor="#F0FDF4"
+    ];
+  }
+
+  // ── API local :8005 ────────────────────────────────────────────────
+  subgraph cluster_api {
+    label="API local simulada — http://localhost:8005";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#0E7490";
+    fontcolor="#0E7490";
+
+    api_status [
+      label="GET /api/v1/status\nfase · sanos/12 · artefactos",
+      color="#0E7490",
+      fillcolor="#E0F7FA"
+    ];
+    api_arena [
+      label="POST /api/v1/setup | simulate | defense | cleanup\narena en memoria: sanos, artefactos, fase",
+      color="#0E7490",
+      fillcolor="#E0F7FA"
+    ];
+    api_docs [
+      label="GET /openapi.json\nGET /docs → Swagger UI\ny SWAGGER UI overlay de la SPA",
+      color="#0E7490",
+      fillcolor="#E0F7FA"
+    ];
+    origen [
+      label="Servidor origen de payload :8005\nGET / → portada HTML (chip DESCARGAS)\nGET /api/v1/payload → manifiesto\nGET /api/v1/payload/{archivo} → descarga\n+1 descarga en memoria (X-EASML-Descargas)",
+      color="#0E7490",
+      fillcolor="#E0F7FA"
+    ];
+    payloads [
+      label="4 payloads simulados (texto plano)\nfactura_2026.pdf.exe · update.exe\nimagen.jpg.exe · payload.bin\nmarcadores: TROJAN_PAYLOAD_SIMULATION\nHIDDEN_PAYLOAD_SIMULATION · C2_SERVER_ENDPOINT",
+      color="#0E7490",
+      fillcolor="#F0FDFA"
+    ];
+  }
+
+  // ── Scripts CLI del módulo ─────────────────────────────────────────
+  subgraph cluster_cli {
+    label="Scripts CLI del módulo (fuera de la SPA)";
+    labeljust="l";
+    style="rounded,dashed";
+    color="#8B5CF6";
+    fontcolor="#5B21B6";
+
+    trojan_py [
+      label="python modulos/trojan/trojan.py\ncrea en directorio_pruebas/:\nupdate.exe · imagen.jpg.exe\nfactura_2026.pdf.exe · README.txt · config.ini\n--clean los elimina",
+      color="#8B5CF6",
+      fillcolor="#F3EEFF"
+    ];
+    defensa_py [
+      label="python modulos/trojan/inspeccion_de_contenido.py\nescanea marcadores, nombres sospechosos\ny doble extensión · muestra SHA-256\nlimpia los artefactos detectados\nlog en lab_data/logs/",
+      color="#8B5CF6",
+      fillcolor="#F3EEFF"
+    ];
+  }
+
+  // Entrada y exploración
+  entrada -> modulo;
+  modulo -> guia [label="GUÍA"];
+  guia -> modulo [label="VOLVER"];
+  modulo -> luchar [label="LUCHAR"];
+  modulo -> api_docs [label="OPENAPI ↗ / SWAGGER UI", style="dashed"];
+  modulo -> origen [label="abrir origen ↗", style="dashed"];
+
+  // Combate
+  luchar -> emerger;
+  emerger -> turno;
+  turno -> atacar [label="1"];
+  turno -> analizar [label="2"];
+  turno -> parchar [label="3"];
+  turno -> capturar [label="4"];
+  atacar -> enemigo [label="si no terminó"];
+  analizar -> enemigo [label="si no terminó"];
+  parchar -> enemigo [label="si no terminó"];
+  atacar -> fin [label="rival ≤0", style="dashed"];
+  parchar -> fin [label="rival ≤0", style="dashed"];
+  capturar -> captura_ok [label="éxito"];
+  capturar -> enemigo [label="falla (sigue el combate)"];
+  captura_ok -> fin [label="terminado=captura"];
+  enemigo -> fin [label="héroe ≤0"];
+  enemigo -> turno [label="sigue vivo"];
+  fin -> luchar [label="REVANCHA / REINICIAR"];
+  fin -> modulo [label="VOLVER AL MÓDULO"];
+
+  // Llamadas a la API
+  emerger -> api_arena [style="dashed", label="setup + simulate"];
+  atacar -> api_arena [style="dashed", label="defense"];
+  parchar -> api_arena [style="dashed", label="setup"];
+  enemigo -> api_arena [style="dashed", label="simulate"];
+  api_docs -> api_status [style="dotted"];
+  origen -> payloads [label="sirve / lista"];
+
+  // Quiz y progreso
+  quiz -> resultado [label="responder + finalizar"];
+  resultado -> jefes [label="refresca JEFES"];
+  quiz -> api_status [label="GET /api/quiz/trojan (backend :3000)", style="dashed"];
+
+  // CLI
+  trojan_py -> defensa_py [label="analiza y limpia", style="dashed"];
+}

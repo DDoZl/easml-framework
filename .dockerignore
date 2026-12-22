@@ -9,4 +9,11 @@ lab_data/logs
 lab_data/output
 lab_data/temp
 lab_data/progreso.json
+lab_data/progreso.json.legacy
+lab_data/*.db
+lab_data/*.db-journal
+lab_data/*.db-wal
+lab_data/*.db-shm
 .tmp-*
+desktop/node_modules
+node_modules

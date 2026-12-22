@@ -1,0 +1,45 @@
+// EASML — Amenaza y defensa de trojan (secuencia simplificada)
+// Regenerar: dot -Tsvg modulos/trojan/img/diagrama.dot -o modulos/trojan/img/diagrama.svg
+digraph Trojan {
+  graph [
+    rankdir="TB",
+    bgcolor="#FFFFFF",
+    fontname="DejaVu Sans",
+    fontsize=16,
+    fontcolor="#1A1D27",
+    labelloc="t",
+    label="trojan — Amenaza y defensa\n",
+    pad=0.35,
+    nodesep=0.28,
+    ranksep=0.3
+  ];
+  node [
+    shape="box",
+    style="rounded,filled",
+    fontname="DejaVu Sans",
+    fontsize=10.5,
+    color="#3A4156",
+    fillcolor="#F1F4F9",
+    fontcolor="#1A1D27",
+    penwidth=1.2,
+    margin="0.16,0.08"
+  ];
+  edge [
+    color="#9CA3AF",
+    arrowsize=0.65
+  ];
+
+  p1  [label="1 · Atacante → Email/Web\nPrepara troyano disfrazado", color="#7C3AED", fillcolor="#F3EEFF"];
+  p2  [label="2 · Atacante → Email/Web\nEnvia email con adjunto", color="#7C3AED", fillcolor="#F3EEFF"];
+  p3  [label="3 · Email/Web → Victima\nEmail llega a victima", color="#00B8D4", fillcolor="#E0F7FA"];
+  p4  [label="4 · Victima → Victima\nVe \"factura pendiente\"", color="#2563EB", fillcolor="#DBEAFE"];
+  p5  [label="5 · Victima → Malware\nEjecuta el archivo", color="#2563EB", fillcolor="#DBEAFE"];
+  p6  [label="6 · Malware → Victima\nMuestra factura falsa", color="#DC2626", fillcolor="#FEE2E2"];
+  p7  [label="7 · Nota sobre Malware\nEn segundo plano...", style="rounded,dashed,filled", color="#6B7280", fillcolor="#F9FAFB", fontcolor="#4B5563"];
+  p8  [label="8 · Malware → Servidor C2\nEstablece conexion C2", color="#DC2626", fillcolor="#FEE2E2"];
+  p9  [label="9 · Servidor C2 → Malware\nDescarga modulos adicionales", color="#334155", fillcolor="#E2E8F0"];
+  p10 [label="10 · Malware → Servidor C2\nExfiltra credenciales", color="#DC2626", fillcolor="#FEE2E2"];
+  p11 [label="11 · Atacante → Servidor C2\nAccede a datos robados", color="#7C3AED", fillcolor="#F3EEFF"];
+
+  p1 -> p2 -> p3 -> p4 -> p5 -> p6 -> p7 -> p8 -> p9 -> p10 -> p11;
+}

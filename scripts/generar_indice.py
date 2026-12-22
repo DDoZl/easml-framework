@@ -51,7 +51,7 @@ def validar(modulos) -> list[str]:
             with open(readme, encoding="utf-8") as f:
                 if "```mermaid" in f.read():
                     errores.append(
-                        f"modulos/{m.slug}/README.md: bloque mermaid sin convertir a JPG "
+                        f"modulos/{m.slug}/README.md: bloque mermaid sin convertir a SVG "
                         "(scripts/generar_diagramas.py)")
     conocidos = {m.slug for m in modulos}
     for nombre in sorted(os.listdir(DIR_MODULOS)):
@@ -62,13 +62,14 @@ def validar(modulos) -> list[str]:
             errores.append(f"modulos/{nombre}/ existe pero no está en data/catalogo.json")
     if not os.path.isfile(os.path.join(RAIZ, "README.md")):
         errores.append("README.md raíz no existe")
-    # Diagramas de la raíz: sin mermaid y con JPG presentes.
+    # Diagramas de la raíz: sin mermaid y con fuente .dot + SVG presentes.
     with open(os.path.join(RAIZ, "README.md"), encoding="utf-8") as f:
         if "```mermaid" in f.read():
-            errores.append("README.md raíz: bloque mermaid sin convertir a JPG")
+            errores.append("README.md raíz: bloque mermaid sin convertir a SVG")
     for nombre in ("arquitectura", "flujo-ejecucion", "principios-diseno"):
-        if not os.path.isfile(os.path.join(RAIZ, "img", nombre + ".jpg")):
-            errores.append(f"img/{nombre}.jpg no existe")
+        for ext in (".dot", ".svg"):
+            if not os.path.isfile(os.path.join(RAIZ, "img", nombre + ext)):
+                errores.append(f"img/{nombre}{ext} no existe")
     return errores
 
 

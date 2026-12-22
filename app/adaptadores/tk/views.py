@@ -340,7 +340,7 @@ def vista_guia(parent, markdown_texto: str, on_volver=None) -> None:
     """Guía nativa Tk a pantalla completa: índice (Listbox) + Text por sección.
 
     Sin motor Markdown: solo títulos/código/negrita básicos vía tags del
-    propio Text, e imágenes como marcador con su ruta (PhotoImage no lee JPG).
+    propio Text, e imágenes como marcador con su ruta (PhotoImage no lee SVG/JPG).
     """
     limpiar(parent)
     if on_volver is not None:

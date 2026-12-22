@@ -178,4 +178,4 @@ exfiltrados, y puede enviar comandos de retorno codificados en las respuestas DN
 
 ---
 
-![Diagrama de amenaza y defensa de dns_tunneling](img/diagrama.jpg)
+![Diagrama de amenaza y defensa de dns_tunneling](img/diagrama.svg)

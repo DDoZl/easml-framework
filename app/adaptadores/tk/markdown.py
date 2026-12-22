@@ -2,7 +2,7 @@
 
 Cubre lo que usan los README del laboratorio: títulos, negrita, código
 inline y en bloque, listas, citas, enlaces como texto e imágenes como
-marcador (la Guía no incrusta JPGs; muestra su ruta para abrirla en disco).
+marcador (la Guía no incrusta SVG/JPG; muestra su ruta para abrirla en disco).
 """
 
 import re

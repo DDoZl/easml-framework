@@ -169,4 +169,4 @@ herramientas, dependencias o procesos de distribucion.
 
 ---
 
-![Diagrama de amenaza y defensa de supply_chain](img/diagrama.jpg)
+![Diagrama de amenaza y defensa de supply_chain](img/diagrama.svg)

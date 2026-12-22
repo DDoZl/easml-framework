@@ -35,13 +35,13 @@ def base_trabajo() -> str:
 
     En ejecutable congelado van junto al .exe (el bundle es efímero y no debe
     ensuciarse); en desarrollo, en la raíz del repo. EASML_HOME lo sobrescribe
-    (útil en tests y aulas con home redirigido).
+    (útil en tests, aulas con home redirigido y sidecar de escritorio).
     """
-    if es_ejecutable_congelado():
-        return os.path.dirname(os.path.abspath(sys.executable))
     override = os.environ.get("EASML_HOME")
     if override and os.path.isdir(override):
         return os.path.abspath(override)
+    if es_ejecutable_congelado():
+        return os.path.dirname(os.path.abspath(sys.executable))
     return raiz_por_archivo()
 
 
